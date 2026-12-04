@@ -34,7 +34,8 @@
       "rex-show",
       "systematic-debugging",
       "verification-before-completion",
-      "grill-me"
+      "grill-me",
+      "grilling"
     ],
     "writing": [
       "explain"
@@ -57,7 +58,8 @@
     "playwright-cli": "microsoft/playwright-cli",
     "systematic-debugging": "obra/superpowers",
     "verification-before-completion": "obra/superpowers",
-    "grill-me": "mattpocock/skills"
+    "grill-me": "mattpocock/skills",
+    "grilling": "mattpocock/skills"
   },
   "publish": {
     "code-review": {
