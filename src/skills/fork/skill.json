@@ -1,0 +1,6 @@
+{
+  "name": "fork",
+  "description": "Use when running inside a Rex pane (REX_BLOCK is set) and the user asks to fork the conversation, branch off a side conversation, or hand the work over to another agent CLI (/fork, $fork, \"fork this to codex\"): opens a new Rex pane that continues from this conversation, through the CLI's native fork when it has one and a handoff document otherwise. Do not use to get a result back from another agent; use delegate.",
+  "reads": ["docs/common/fork.md"],
+  "scripts": ["skills/delegate/scripts/fork.mjs", "skills/delegate/scripts/rex-pane.mjs"]
+}

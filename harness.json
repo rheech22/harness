@@ -27,6 +27,7 @@
       "testing-conventions",
       "git-worktrees",
       "delegate",
+      "fork",
       "ast-grep",
       "ast-grep-outline",
       "find-skills",
@@ -174,7 +175,8 @@
     "rex": {
       "requiredBy": [
         "rex-show",
-        "delegate"
+        "delegate",
+        "fork"
       ],
       "install": "Install Rex from https://www.superlogical.com/rex",
       "check": "rex --help"
