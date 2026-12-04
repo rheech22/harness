@@ -53,6 +53,8 @@ export function initialPrompt({ role, run }) {
   return [
     `Read the task in ${files.brief} and carry it out.`,
     READ_ROLES.includes(role) ? `This is a ${role} task: do not modify any file outside ${run}.` : "",
+    // 위임 pane은 부모와 같은 Rex 세션에 있어, Rex가 주는 세션 이름 붙이기 지시를 따르면 부모 세션 이름이 바뀐다.
+    "You are running in a pane of someone else's Rex session: do not rename the Rex session.",
     `When finished, write your final report to ${files.answer}, then create the empty file ${files.done}.`,
     `Create ${files.done} last, even if you could not finish; say so in the report.`,
   ].filter(Boolean).join(" ");
