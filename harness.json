@@ -191,7 +191,7 @@
         "*",
         "browser-verification"
       ],
-      "install": "npm install -g agent-browser && agent-browser install",
+      "install": "brew install agent-browser && agent-browser install",
       "check": "agent-browser --version"
     },
     "playwright-cli": {
@@ -241,7 +241,7 @@
       "requiredBy": [
         "*"
       ],
-      "install": "npm install -g agent-desktop",
+      "install": "brew install agent-desktop",
       "check": "agent-desktop version"
     }
   },
