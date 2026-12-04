@@ -10,9 +10,14 @@ Antigravity CLI(`agy`)가 전역 수준에서 읽는 것과, 이 하네스가 �
 | `~/.agents/skills/<name>/SKILL.md` | 공용 배포 그대로 | Antigravity CLI는 `~/.agents/skills`를 자동 탐색한다. 2차 symlink를 두지 않는다 |
 | `~/.gemini/config/hooks.json` | 두지 않음 | 훅은 `settings.json`이 아니라 별도 `hooks.json`에서 top-level 훅 이름 맵과 camelCase payload로 읽는다 |
 | `~/.gemini/config/mcp_config.json` | 두지 않음 | 전역 MCP 서버 등록(Stdio, Streamable HTTP) |
-| `~/.gemini/antigravity-cli/settings.json` | **런타임의 로컬 설정** | `agentMode`, `colorScheme`, `permissions` 등 sparse JSON 설정. 앱이 직접 관리하며 하네스가 링크하지 않는다 |
+| `~/.gemini/antigravity-cli/settings.json` | `settings.json` (`configure`로 적용) | 원본에 선언한 설정(`colorScheme`, `statusLine` 등)만 관리하고 앱이 기록하는 다른 항목은 보존한다. 전체 파일을 원본에 링크하지 않는다 |
+| `~/.gemini/config/config.json` | **런타임의 로컬 설정** | 플러그인·사이드카·마이그레이션 상태 등 앱이 직접 기록하는 공통 설정. 하네스가 관리하지 않는다 |
 
 공식 문서: [Rules](https://antigravity.google/docs/rules), [Skills](https://antigravity.google/docs/skills), [Hooks](https://antigravity.google/docs/hooks), [MCP](https://antigravity.google/docs/mcp), [CLI Reference](https://antigravity.google/docs/cli/reference).
+
+## 설정 적용
+
+`node scripts/configure.mjs --runtime gemini`로 계획을 확인하고 `--apply`로 적용한다. 상태줄 스크립트(`statusline.mjs`) 경로는 실제 체크아웃 위치로 변환하며 dotfiles를 요구하지 않는다. 이관과 로컬 관리 기록은 [설치와 로컬 설정](../../docs/harness/guides/setup.md)을 따른다.
 
 ## 검증
 

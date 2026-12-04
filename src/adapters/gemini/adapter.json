@@ -1,7 +1,8 @@
 {
   "runtime": "gemini",
   "targets": {
-    "instructions": "~/.gemini/AGENTS.md"
+    "instructions": "~/.gemini/AGENTS.md",
+    "settings": "~/.gemini/antigravity-cli/settings.json"
   },
   "links": [
     {
@@ -10,5 +11,10 @@
         "instructions"
       ]
     }
-  ]
+  ],
+  "configure": {
+    "source": "settings.json",
+    "target": "settings",
+    "state": "~/.local/state/harness/gemini-settings.json"
+  }
 }

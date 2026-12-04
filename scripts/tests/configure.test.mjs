@@ -144,8 +144,8 @@ test("configuration CLI defaults to dry-run and rejects unknown runtime and opti
   const f = fixture(t);
   const cli = path.join(root, "scripts/configure.mjs");
   const plans = execFileSync(process.execPath, [cli, "--home", f.home], { encoding: "utf8" }).trim().split("\n").map((line) => JSON.parse(line));
-  assert.deepEqual(plans.map((plan) => plan.runtime).sort(), ["claude", "codex"]);
-  assert.deepEqual(plans.map((plan) => plan.applied), [false, false]);
+  assert.deepEqual(plans.map((plan) => plan.runtime).sort(), ["claude", "codex", "gemini"]);
+  assert.deepEqual(plans.map((plan) => plan.applied), [false, false, false]);
   assert.deepEqual(fs.readdirSync(f.home), []);
   assert.throws(() => execFileSync(process.execPath, [cli, "--home", f.home, "--runtime", "missing"], { stdio: "pipe" }), /no configuration adapter/);
   assert.throws(() => execFileSync(process.execPath, [cli, "--unknown"], { stdio: "pipe" }), /unknown option/);

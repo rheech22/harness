@@ -1,0 +1,10 @@
+{
+  "colorScheme": "terminal",
+  "statusLine": {
+    "type": "command",
+    "command": "node {{path:src/adapters/gemini/statusline.mjs}}",
+    "enabled": true,
+    "padding": 0,
+    "stack_with_default": false
+  }
+}
