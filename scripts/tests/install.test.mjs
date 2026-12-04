@@ -42,11 +42,11 @@ test("a relocated checkout installs independently without dotfiles or a HOME/har
   }
   const original = fs.readFileSync(path.join(checkout, "src/adapters/claude/settings.json"), "utf8");
   const local = path.join(home, ".claude/settings.json");
-  const changed = JSON.parse(fs.readFileSync(local)); changed.theme = "local-theme";
+  const changed = JSON.parse(fs.readFileSync(local)); changed.localPreference = "kept";
   fs.writeFileSync(local, JSON.stringify(changed));
   const repeated = run("configure.mjs", ["--runtime", "claude,codex", "--apply"]).trim().split("\n").map((line) => JSON.parse(line));
   assert.deepEqual(repeated.map((p) => p.applied), [false, false]);
-  assert.equal(JSON.parse(fs.readFileSync(local)).theme, "local-theme");
+  assert.equal(JSON.parse(fs.readFileSync(local)).localPreference, "kept");
   assert.equal(fs.readFileSync(path.join(checkout, "src/adapters/claude/settings.json"), "utf8"), original);
   assert.equal(fs.existsSync(path.join(home, ".codex/config.toml")), false);
   assert.equal(fs.existsSync(path.join(home, ".gemini/antigravity-cli/settings.json")), false);

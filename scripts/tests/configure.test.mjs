@@ -128,6 +128,18 @@ test("hook paths are shell-quoted for a relocated checkout containing spaces and
   assert.equal(execFileSync("/bin/sh", ["-c", rendered.command], { encoding: "utf8" }).trim(), "relocated-hook");
 });
 
+test("path tokens become shell-quoted checkout paths and must name a file inside the checkout", (t) => {
+  const f = fixture(t);
+  const harnessRoot = path.join(f.base, "harness with 'quote'");
+  fs.mkdirSync(path.join(harnessRoot, "src/adapters/claude"), { recursive: true });
+  fs.writeFileSync(path.join(harnessRoot, "src/adapters/claude/line.mjs"), 'console.log("relocated-line");');
+  const rendered = renderConfig('{"command":"node {{path:src/adapters/claude/line.mjs}}"}', harnessRoot);
+  assert.equal(execFileSync("/bin/sh", ["-c", rendered.command], { encoding: "utf8" }).trim(), "relocated-line");
+  assert.throws(() => renderConfig('{"command":"{{path:src/missing.mjs}}"}', harnessRoot), /file not found/);
+  assert.throws(() => renderConfig('{"command":"{{path:../outside.mjs}}"}', harnessRoot), /inside the harness checkout/);
+  assert.throws(() => renderConfig('{"command":"{{path:/etc/hosts}}"}', harnessRoot), /inside the harness checkout/);
+});
+
 test("configuration CLI defaults to dry-run and rejects unknown runtime and options", (t) => {
   const f = fixture(t);
   const cli = path.join(root, "scripts/configure.mjs");

@@ -11,8 +11,21 @@ const own = (obj, key) => Object.hasOwn(obj, key);
 const clone = (v) => structuredClone(v);
 const shellQuote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
 
+const jsonEscape = (value) => JSON.stringify(value).slice(1, -1);
+
+// {{path:<저장소 기준 경로>}}는 실제 체크아웃에서 셸 인용된 절대 경로가 된다.
+function harnessPath(relative, harnessRoot) {
+  const resolved = path.resolve(harnessRoot, relative);
+  const fromRoot = path.relative(harnessRoot, resolved);
+  if (path.isAbsolute(relative) || fromRoot.startsWith("..") || path.isAbsolute(fromRoot)) throw new Error(`{{path:${relative}}}: must stay inside the harness checkout`);
+  if (!fs.existsSync(resolved)) throw new Error(`{{path:${relative}}}: file not found`);
+  return shellQuote(resolved);
+}
+
 export function renderConfig(text, harnessRoot = root) {
-  return JSON.parse(text.replaceAll("{{skillDistributionGuard}}", JSON.stringify(`node ${shellQuote(path.join(harnessRoot, "src/hooks/skill-distribution-guard.mjs"))}`).slice(1, -1)));
+  return JSON.parse(text
+    .replaceAll("{{skillDistributionGuard}}", jsonEscape(`node ${shellQuote(path.join(harnessRoot, "src/hooks/skill-distribution-guard.mjs"))}`))
+    .replace(/\{\{path:([^}]+)\}\}/g, (_, relative) => jsonEscape(harnessPath(relative, harnessRoot))));
 }
 
 function validateConfig(value, label) {
