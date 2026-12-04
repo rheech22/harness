@@ -28,6 +28,7 @@
       "git-worktrees",
       "delegate",
       "fork",
+      "rex-tabs",
       "ast-grep",
       "ast-grep-outline",
       "find-skills",
@@ -193,7 +194,8 @@
         "rex-show",
         "delegate",
         "fork",
-        "agent-usage"
+        "agent-usage",
+        "rex-tabs"
       ],
       "install": "Install Rex from https://www.superlogical.com/rex",
       "check": "rex --help"
