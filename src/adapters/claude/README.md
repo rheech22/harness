@@ -11,7 +11,7 @@ Claude Code가 전역 수준에서 읽는 것과, 이 하네스가 그 자리에
 | `~/.claude/rules/*.md` | `dist/adapters/claude/rules/*.md` (생성물) | `paths` frontmatter가 있으면 해당 파일을 다룰 때만 로드되는 **경로 조건 계층**. 이 런타임에만 있다. 스킬 선언의 `rules`에서 `build`가 생성하며 문서 본문을 인라인한다 |
 | `~/.claude/commands/*.md` | `dist/adapters/claude/commands/*.md` (생성물) | `/<name>`으로 호출되는 slash command. 스킬 선언의 `commands`에서 `build`가 생성하며 본문은 "어떤 스킬을 로드하라"뿐이다 |
 | `~/.claude/settings.json` | `settings.json` (`configure`로 적용) | 원본에 선언한 설정만 관리하고 앱·플러그인의 다른 항목은 보존한다. 전체 파일을 원본에 링크하지 않는다. 테마·모델별 설정 같은 사용자 취향도 여기서 관리한다([0008](../../docs/harness/decisions/0008-harness-is-my-setup.md)) |
-| `statusLine.command` | `statusline.mjs` (`{{path:…}}`로 경로 변환) | 세션 JSON을 stdin으로 받아 폴더·git 브랜치·모델·컨텍스트 사용량을 한 줄로 그린다. 입력에 없는 항목은 건너뛴다 |
+| `statusLine.command` | `statusline.mjs` (`{{path:…}}`로 경로 변환) | 세션 JSON을 stdin으로 받아 폴더·git 브랜치·모델·컨텍스트 사용량을 한 줄로 그린다. 입력에 없는 항목은 건너뛴다. 입력에 구독 한도(`rate_limits`)가 있으면 `agent-usage`가 읽도록 `~/.cache/agent-usage/claude-limits.json`에 남긴다 |
 | `env.CLAUDE_CODE_PLUGIN_DIRS` | `mods/<name>/` (`{{dir:…}}`로 경로 변환) | transcript UI를 바꾸는 mod(function hook 플러그인)를 원본 폴더에서 바로 로드한다. 대화형 세션은 수정을 자동으로 다시 로드한다. 엔진이 mod 폴더에 만드는 타입 선언과 `tsconfig.json`은 커밋하지 않는다([0009](../../docs/harness/decisions/0009-claude-mods-load-from-source.md)) |
 
 공식 문서: [Memory / CLAUDE.md](https://docs.anthropic.com/en/docs/claude-code/memory), [Skills](https://docs.anthropic.com/en/docs/claude-code/skills), [Hooks](https://docs.anthropic.com/en/docs/claude-code/hooks), [Settings](https://docs.anthropic.com/en/docs/claude-code/settings).

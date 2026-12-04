@@ -2,6 +2,7 @@
 // stdin으로 받은 세션 JSON에 없는 항목은 건너뛴다.
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -56,5 +57,23 @@ export function statusLine(input) {
   ].filter(Boolean).join(dim(" · "));
 }
 
+// Claude Code는 구독 한도를 상태줄 입력으로만 내준다. agent-usage 대시보드가 읽도록 마지막 값을 남긴다.
+export function saveRateLimits(input, dir = path.join(os.homedir(), ".cache", "agent-usage")) {
+  if (!input.rate_limits || typeof input.rate_limits !== "object") return;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, "claude-limits.json");
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ captured_at: new Date().toISOString(), rate_limits: input.rate_limits }));
+    fs.renameSync(tmp, file);
+  } catch {
+    // 상태줄은 한도 저장에 실패해도 그대로 그린다.
+  }
+}
+
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
-if (isMain) process.stdout.write(statusLine(readInput()) + "\n");
+if (isMain) {
+  const input = readInput();
+  saveRateLimits(input);
+  process.stdout.write(statusLine(input) + "\n");
+}
