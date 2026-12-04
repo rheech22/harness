@@ -1,5 +1,6 @@
 {
   "theme": "light",
+  "tui": "fullscreen",
   "statusLine": {
     "type": "command",
     "command": "node {{path:src/adapters/claude/statusline.mjs}}",
