@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rex-show"
+dynamic = ["version"]
+description = "Show files, Markdown and URLs in a terminal-browser pane beside your Rex pane."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "rheech22" }]
+keywords = ["rex", "terminal-browser", "agent", "claude-code", "codex"]
+dependencies = ["markdown>=3.6", "pygments>=2.17"]
+
+[project.urls]
+Homepage = "https://github.com/rheech22/harness"
+Changelog = "https://github.com/rheech22/harness/blob/main/src/packages/rex-show/CHANGELOG.md"
+
+[project.scripts]
+show = "rex_show.cli:main"
+
+[tool.hatch.version]
+path = "rex_show/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["rex_show"]
+
+[tool.hatch.build.targets.sdist]
+include = ["rex_show", "tests", "README.md", "CHANGELOG.md", "LICENSE", "SKILL.md"]

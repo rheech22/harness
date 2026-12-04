@@ -29,7 +29,8 @@
       "ast-grep",
       "ast-grep-outline",
       "find-skills",
-      "excalibridge"
+      "excalibridge",
+      "rex-show"
     ],
     "writing": [
       "explain"
@@ -102,6 +103,21 @@
         "build/**",
         "*.egg-info/**"
       ]
+    },
+    "rex-show": {
+      "from": "src/packages/rex-show",
+      "versionFile": "rex_show/__init__.py",
+      "strip": [
+        ".gitignore",
+        "tests/**",
+        "**/__pycache__/**",
+        "**/*.pyc",
+        ".venv/**",
+        "uv.lock",
+        "dist/**",
+        "build/**",
+        "*.egg-info/**"
+      ]
     }
   },
   "tools": {
@@ -133,6 +149,27 @@
       ],
       "install": "brew install jq",
       "check": "jq --version"
+    },
+    "rex-show": {
+      "requiredBy": [
+        "rex-show"
+      ],
+      "install": "uv tool install 'rex-show @ git+https://github.com/rheech22/harness@rex-show-v0.1.0#subdirectory=dist/packages/rex-show'",
+      "check": "show --version"
+    },
+    "rex": {
+      "requiredBy": [
+        "rex-show"
+      ],
+      "install": "Install Rex from https://www.superlogical.com/rex",
+      "check": "rex --help"
+    },
+    "terminal-browser": {
+      "requiredBy": [
+        "rex-show"
+      ],
+      "install": "Install terminal-browser from https://terminal-browser.com",
+      "check": "terminal-browser --version"
     }
   },
   "adapters": "src/adapters",
