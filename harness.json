@@ -33,6 +33,7 @@
       "find-skills",
       "excalibridge",
       "rex-show",
+      "agent-usage",
       "systematic-debugging",
       "verification-before-completion",
       "grill-me",
@@ -133,6 +134,21 @@
         "build/**",
         "*.egg-info/**"
       ]
+    },
+    "agent-usage": {
+      "from": "src/packages/agent-usage",
+      "versionFile": "agent_usage/__init__.py",
+      "strip": [
+        ".gitignore",
+        "tests/**",
+        "**/__pycache__/**",
+        "**/*.pyc",
+        ".venv/**",
+        "uv.lock",
+        "dist/**",
+        "build/**",
+        "*.egg-info/**"
+      ]
     }
   },
   "tools": {
@@ -176,14 +192,16 @@
       "requiredBy": [
         "rex-show",
         "delegate",
-        "fork"
+        "fork",
+        "agent-usage"
       ],
       "install": "Install Rex from https://www.superlogical.com/rex",
       "check": "rex --help"
     },
     "terminal-browser": {
       "requiredBy": [
-        "rex-show"
+        "rex-show",
+        "agent-usage"
       ],
       "install": "Install terminal-browser from https://terminal-browser.com",
       "check": "terminal-browser --version"
@@ -245,6 +263,13 @@
       ],
       "install": "brew install agent-desktop",
       "check": "agent-desktop version"
+    },
+    "agent-usage": {
+      "requiredBy": [
+        "agent-usage"
+      ],
+      "install": "uv tool install 'agent-usage @ git+https://github.com/rheech22/harness@agent-usage-v0.1.0#subdirectory=dist/packages/agent-usage'",
+      "check": "agent-usage --version"
     }
   },
   "adapters": "src/adapters",

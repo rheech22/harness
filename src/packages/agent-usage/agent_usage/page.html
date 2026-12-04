@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usage</title>
+<style>
+.viz-root {
+  color-scheme: dark;
+  --page: #1c1b19; --surface-2: #262421; --surface-3: #2e2c28;
+  --text-primary: #ece8e1; --text-secondary: #a39e96; --text-tertiary: #77726b;
+  --grid: #2c2a27; --axis: #403d39; --ring: rgba(255,255,255,0.07);
+  --fable: #9887ef; --claude: #e76624; --codex: #338ced; --antigravity: #00a888;
+  --type-1: #e7e2da; --type-2: #b9b3aa; --type-3: #8b857c; --type-4: #615c55;
+  --warning: #fbb315; --critical: #dc3c3d;
+}
+@media (prefers-color-scheme: light) {
+  .viz-root {
+    color-scheme: light;
+    --page: #faf8f4; --surface-2: #f1ede6; --surface-3: #e9e4dc;
+    --text-primary: #23201c; --text-secondary: #6e6961; --text-tertiary: #9a948b;
+    --grid: #ebe6de; --axis: #d3cdc3; --ring: rgba(35,32,28,0.08);
+    --fable: #6a4ce2; --claude: #f47230; --codex: #257de0; --antigravity: #00b894;
+    --type-1: #3b3732; --type-2: #6e6961; --type-3: #a39d93; --type-4: #cfc9bf;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); }
+.viz-root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px; line-height: 1.5; color: var(--text-primary); background: var(--page);
+  min-height: 100vh; -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 36px 48px 56px; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-secondary); }
+.faint { color: var(--text-tertiary); }
+
+/* Header */
+header { display: flex; align-items: center; gap: 20px; margin-bottom: 40px; }
+.crumb { display: flex; align-items: baseline; gap: 10px; }
+.crumb h1 { font-size: 14px; font-weight: 600; margin: 0; letter-spacing: -0.005em; }
+.crumb .sep { color: var(--text-tertiary); }
+.spacer { flex: 1; }
+.tabs { display: inline-flex; gap: 2px; }
+.tabs button {
+  font: inherit; font-size: 12.5px; color: var(--text-secondary); background: transparent; border: 0;
+  padding: 5px 11px; border-radius: 7px; cursor: pointer; transition: color .15s, background-color .15s;
+}
+.tabs button:hover { color: var(--text-primary); }
+.tabs button[aria-pressed="true"] { color: var(--text-primary); background: var(--surface-2); }
+.tabs button:focus-visible { outline: 1px solid var(--axis); outline-offset: 2px; }
+.divider { width: 1px; height: 16px; background: var(--axis); }
+
+/* Overview */
+.overview { display: grid; grid-template-columns: 300px 1fr; gap: 56px; align-items: start; }
+.hero { font-size: 44px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
+.hero-sub { margin-top: 8px; font-size: 12.5px; color: var(--text-secondary); }
+.series { margin-top: 28px; display: grid; gap: 2px; }
+.series button {
+  display: grid; grid-template-columns: 14px 1fr auto; align-items: baseline; column-gap: 8px; row-gap: 1px;
+  text-align: left; font: inherit; color: inherit; background: transparent; border: 0; padding: 8px 10px; margin: 0 -10px;
+  border-radius: 9px; cursor: pointer; transition: background-color .15s, opacity .15s;
+}
+.series button:hover { background: var(--surface-2); }
+.series button[aria-pressed="false"] { opacity: .4; }
+.series .dot { width: 8px; height: 8px; border-radius: 50%; align-self: center; }
+.series .name { font-weight: 500; }
+.series .name small { font-weight: 400; color: var(--text-tertiary); margin-left: 6px; font-size: 11.5px; }
+.series .val { font-weight: 500; }
+.series .meta { grid-column: 2 / 4; font-size: 11.5px; color: var(--text-tertiary); }
+.chart-title { font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; display: flex; gap: 8px; }
+.chart { position: relative; }
+svg { display: block; width: 100%; overflow: visible; }
+.tick { fill: var(--text-tertiary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip {
+  position: absolute; pointer-events: none; min-width: 180px; padding: 10px 12px; border-radius: 10px;
+  background: var(--surface-2); box-shadow: 0 0 0 1px var(--ring), 0 12px 32px rgba(0,0,0,.22);
+  font-size: 12px; opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s;
+}
+.tip.on { opacity: 1; transform: none; }
+.tip .t-head { color: var(--text-secondary); margin-bottom: 6px; }
+.tip .t-row { display: flex; align-items: center; gap: 7px; padding: 1px 0; }
+.tip .t-row b, .tip .t-sum b { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tip .t-sum { display: flex; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ring); color: var(--text-secondary); }
+.tip .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+/* Sections */
+section.block { margin-top: 48px; }
+.block-title { font-size: 12px; font-weight: 500; color: var(--text-secondary); margin: 0 0 16px; display: flex; align-items: baseline; gap: 10px; }
+.totals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+.stat .label { font-size: 11.5px; color: var(--text-tertiary); }
+.stat .value { font-size: 19px; font-weight: 500; letter-spacing: -0.02em; margin-top: 2px; }
+.types-bar { display: flex; gap: 2px; height: 6px; max-width: 520px; }
+.types-bar span { border-radius: 3px; min-width: 2px; }
+.types-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+.types-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
+.types-legend b { font-weight: 500; color: var(--text-primary); margin-left: 6px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 11.5px; font-weight: 400; color: var(--text-tertiary); text-align: right; padding: 0 10px 10px; white-space: nowrap; }
+td { text-align: right; padding: 12px 10px; border-top: 1px solid var(--grid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { width: 28px; text-align: left; color: var(--text-tertiary); padding-left: 0; }
+th:nth-child(2), td:nth-child(2) { text-align: left; }
+tr:hover td { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.model { display: inline-flex; flex-direction: column; gap: 6px; }
+.model .top { display: inline-flex; align-items: center; gap: 8px; }
+.model .top small { color: var(--text-tertiary); font-size: 11.5px; }
+.model .share { height: 2px; border-radius: 1px; }
+.empty { color: var(--text-tertiary); padding: 28px 0; text-align: center; }
+
+/* Limits */
+.limit-row { display: grid; grid-template-columns: 300px 1fr; gap: 56px; padding: 32px 0; border-top: 1px solid var(--grid); }
+.limit-row:first-child { border-top: 0; padding-top: 4px; }
+.group-head { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; }
+.group-head .dot { width: 8px; height: 8px; border-radius: 50%; }
+.plan { font-size: 10.5px; font-weight: 500; letter-spacing: .06em; color: var(--text-secondary); text-transform: uppercase;
+  border: 1px solid var(--ring); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+.tightest { margin-top: 10px; font-size: 12.5px; color: var(--text-secondary); }
+.credits { margin-top: 24px; }
+.credits .head { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.credit { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--grid); font-size: 12.5px; }
+.credit .when { margin-left: auto; color: var(--text-tertiary); font-size: 11.5px; }
+.windows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 40px; align-content: start; }
+.meter .name { font-size: 12.5px; color: var(--text-secondary); display: flex; gap: 8px; align-items: baseline; }
+.meter .left { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+.meter .left b { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.meter .left span { color: var(--text-tertiary); font-size: 12px; }
+.track { height: 4px; border-radius: 2px; background: var(--surface-3); margin-top: 10px; overflow: hidden; }
+.track span { display: block; height: 100%; border-radius: 2px; }
+.meter .foot { margin-top: 8px; font-size: 11.5px; color: var(--text-tertiary); }
+.flag { font-size: 11px; font-weight: 500; }
+footer { margin-top: 56px; font-size: 11.5px; color: var(--text-tertiary); }
+[hidden] { display: none !important; }
+@media (max-width: 860px) {
+  .wrap { padding: 28px 24px 40px; }
+  .overview { grid-template-columns: 1fr; gap: 32px; }
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .limit-row { grid-template-columns: 1fr; gap: 20px; }
+  .windows { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <header>
+    <div class="crumb"><h1>Usage</h1><span class="sep">/</span><span class="muted">This Mac</span><span class="faint" id="generated"></span></div>
+    <span class="spacer"></span>
+    <div class="tabs" id="ranges" role="group" aria-label="Range">
+      <button data-range="1" title="1">Past 24h</button><button data-range="7" title="2">7 days</button><button data-range="30" title="3">30 days</button><button data-range="90" title="4">90 days</button>
+    </div>
+    <span class="divider" id="range-divider" aria-hidden="true"></span>
+    <div class="tabs" role="group" aria-label="View">
+      <button data-view="limits" title="L">Limits</button><button data-view="tokens" title="T">Tokens</button><button data-view="cost" title="C">Cost</button>
+    </div>
+  </header>
+
+  <main id="usage">
+    <div class="overview">
+      <div>
+        <div class="hero num" id="hero"></div>
+        <div class="hero-sub" id="hero-sub"></div>
+        <div class="series" id="series"></div>
+      </div>
+      <div>
+        <div class="chart-title" id="chart-title"></div>
+        <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+      </div>
+    </div>
+
+    <section class="block">
+      <h2 class="block-title">Totals</h2>
+      <div class="totals" id="totals"></div>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title" id="types-title"></h2>
+      <div class="types-bar" id="types-bar" role="img"></div>
+      <div class="types-legend" id="types-legend"></div>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">Breakdown<span class="faint">API-equivalent cost, not your subscription bill</span></h2>
+      <table id="models"></table>
+    </section>
+  </main>
+
+  <main id="limits" hidden>
+    <div id="limit-groups"></div>
+  </main>
+  <footer id="notes"></footer>
+</div></div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById("data").textContent);
+// Legend order. Lines are told apart by adjacent pairs in this order; Fable's violet sits beside Claude's orange.
+const SERIES = [
+  { id: "fable", name: "Claude Fable" },
+  { id: "claude", name: "Claude Code" },
+  { id: "codex", name: "Codex" },
+  { id: "antigravity", name: "Antigravity" },
+];
+const GROUPS = [
+  { id: "claude", name: "Claude Code" },
+  { id: "codex", name: "Codex" },
+  { id: "antigravity", name: "Antigravity" },
+];
+const C = Object.fromEntries(DATA.columns.map((c, i) => [c, i]));
+for (const rows of [DATA.daily, DATA.hourly]) {
+  for (const r of rows) if (r[C.provider] === "claude" && /fable/i.test(r[C.model])) r[C.provider] = "fable";
+}
+const state = { view: "limits", range: 7, hidden: new Set() };
+const color = (id) => `var(--${id})`;
+const nameOf = (id) => SERIES.find((s) => s.id === id)?.name ?? id;
+
+const usd = (v) => {
+  if (v >= 10000) return `$${(v / 1000).toFixed(1)}k`;
+  return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+const usdShort = (v) => v >= 1000 ? `$${(v / 1000).toFixed(1)}k` : v >= 10 ? `$${Math.round(v)}` : `$${v.toFixed(2)}`;
+const tok = (v) => v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : `${Math.round(v)}`;
+const pct = (v) => v == null ? "–" : `${(v * 100).toFixed(1)}%`;
+const total = (r) => r[C.uncached] + r[C.cached] + r[C.cache_write] + r[C.output];
+const metric = (r) => state.view === "tokens" ? total(r) : r[C.cost];
+const fmt = (v) => state.view === "tokens" ? tok(v) : usd(v);
+const fmtAxis = (v) => v === 0 ? (state.view === "tokens" ? "0" : "$0") : (state.view === "tokens" ? tok(v) : usdShort(v)).replace(/\.0([KMB])$/, "$1");
+const sum = (rows, f) => rows.reduce((a, r) => a + f(r), 0);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const hourLabel = (d) => `${d.getHours() % 12 || 12} ${d.getHours() < 12 ? "AM" : "PM"}`;
+
+function window_() {
+  const hourly = state.range === 1;
+  const now = new Date(DATA.generated_at);
+  const last = hourly ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours())
+                      : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const count = hourly ? 24 : state.range;
+  const starts = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(last);
+    if (hourly) d.setHours(d.getHours() - i); else d.setDate(d.getDate() - i);
+    starts.push(d.getTime());
+  }
+  return { hourly, starts, rows: (hourly ? DATA.hourly : DATA.daily).filter((r) => r[0] >= starts[0]) };
+}
+
+function render() {
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));
+  document.querySelectorAll("[data-range]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.range) === state.range)));
+  const limits = state.view === "limits";
+  document.getElementById("usage").hidden = limits;
+  document.getElementById("limits").hidden = !limits;
+  for (const id of ["ranges", "range-divider"]) document.getElementById(id).style.visibility = limits ? "hidden" : "visible";
+  if (limits) renderLimits(); else renderUsage();
+}
+
+function renderUsage() {
+  const { hourly, starts, rows } = window_();
+  const shown = rows.filter((r) => !state.hidden.has(r[C.provider]));
+  const sessions = DATA.sessions.filter((s) => s[0] >= starts[0]);
+
+  document.getElementById("hero").textContent = fmt(sum(shown, metric));
+  const sessionCount = sum(sessions.filter((s) => !state.hidden.has(s[1])), (s) => s[2]);
+  document.getElementById("hero-sub").textContent = `${sessionCount.toLocaleString()} sessions · ${state.view === "tokens" ? "processed tokens" : "API estimate"}`;
+
+  const all = sum(rows, metric) || 1;
+  document.getElementById("series").innerHTML = SERIES.map((s) => {
+    const own = rows.filter((r) => r[C.provider] === s.id);
+    if (!own.length) return "";
+    const v = sum(own, metric);
+    const n = sum(sessions.filter((x) => x[1] === s.id), (x) => x[2]);
+    const meta = state.view === "tokens" ? `${pct(v / all)} of tokens · ${usdShort(sum(own, (r) => r[C.cost]))}` : `${pct(v / all)} of cost · ${tok(sum(own, total))} tokens`;
+    return `<button data-series="${s.id}" aria-pressed="${!state.hidden.has(s.id)}"><span class="dot" style="background:${color(s.id)}"></span>` +
+      `<span class="name">${s.name}${n ? `<small>${n} sessions</small>` : ""}</span><span class="val num">${fmt(v)}</span><span class="meta num">${meta}</span></button>`;
+  }).join("");
+  document.querySelectorAll("[data-series]").forEach((b) => b.onclick = () => {
+    const id = b.dataset.series;
+    state.hidden.has(id) ? state.hidden.delete(id) : state.hidden.add(id);
+    render();
+  });
+
+  document.getElementById("chart-title").innerHTML = `${hourly ? "Hourly" : "Daily"} ${state.view === "tokens" ? "tokens" : "cost"}`;
+  renderChart(starts, shown, hourly);
+
+  const input = sum(shown, (r) => r[C.uncached] + r[C.cached] + r[C.cache_write]);
+  const cached = sum(shown, (r) => r[C.cached]);
+  document.getElementById("totals").innerHTML = [
+    ["Processed tokens", tok(sum(shown, total))],
+    ["Cached input", `${tok(cached)} <span class="faint" style="font-size:12px">${pct(input ? cached / input : null)}</span>`],
+    ["Uncached input", tok(sum(shown, (r) => r[C.uncached] + r[C.cache_write]))],
+    ["Output", tok(sum(shown, (r) => r[C.output]))],
+    ["Cache savings", usd(sum(shown, (r) => r[C.cache_savings]))],
+  ].map(([l, v]) => `<div class="stat"><div class="label">${l}</div><div class="value num">${v}</div></div>`).join("");
+
+  const types = state.view === "tokens"
+    ? [["Input", (r) => r[C.uncached], tok], ["Cache read", (r) => r[C.cached], tok], ["Cache write", (r) => r[C.cache_write], tok], ["Output", (r) => r[C.output], tok]]
+    : [["Input", (r) => r[C.cost_input], usd], ["Cache read", (r) => r[C.cost_cache_read], usd], ["Cache write", (r) => r[C.cost_cache_write], usd], ["Output", (r) => r[C.cost_output], usd]];
+  const values = types.map(([, f]) => sum(shown, f));
+  const typeTotal = values.reduce((a, b) => a + b, 0) || 1;
+  document.getElementById("types-title").textContent = state.view === "tokens" ? "Tokens by type" : "Cost by type";
+  const bar = document.getElementById("types-bar");
+  bar.setAttribute("aria-label", types.map(([l], i) => `${l} ${types[i][2](values[i])}`).join(", "));
+  bar.innerHTML = values.map((v, i) => v > 0 ? `<span style="flex:${v / typeTotal};background:var(--type-${i + 1})"></span>` : "").join("");
+  document.getElementById("types-legend").innerHTML = types.map(([l, , f], i) =>
+    `<span><i style="background:var(--type-${i + 1})"></i>${l}<b class="num">${f(values[i])}</b></span>`).join("");
+
+  renderTable(shown);
+}
+
+// Monotone cubic through the points (Fritsch–Carlson), so the curve never overshoots the data.
+function smooth(points) {
+  if (points.length < 3) return points.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("");
+  const n = points.length, dx = [], dy = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = points[i + 1][0] - points[i][0]; dy[i] = points[i + 1][1] - points[i][1]; m[i] = dy[i] / dx[i]; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b;
+    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
+  }
+  let d = `M${points[0][0]},${points[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = points[i], [x1, y1] = points[i + 1], h = dx[i] / 3;
+    d += `C${x0 + h},${y0 + t[i] * h} ${x1 - h},${y1 - t[i + 1] * h} ${x1},${y1}`;
+  }
+  return d;
+}
+
+function renderChart(starts, rows, hourly) {
+  const host = document.getElementById("chart"), tip = document.getElementById("tip");
+  host.querySelector("svg")?.remove();
+  const W = Math.max(320, host.clientWidth), H = 236, L = 44, R = 6, T = 8, B = 26;
+  const index = new Map(starts.map((s, i) => [s, i]));
+  const active = SERIES.filter((s) => !state.hidden.has(s.id) && rows.some((r) => r[C.provider] === s.id));
+  const values = Object.fromEntries(active.map((s) => [s.id, starts.map(() => 0)]));
+  for (const r of rows) { const i = index.get(r[0]); if (i !== undefined && values[r[C.provider]]) values[r[C.provider]][i] += metric(r); }
+  const max = Math.max(0, ...active.flatMap((s) => values[s.id]));
+  // Pick a round step first, so every one of the four gridlines lands on a round value.
+  const top = (() => {
+    if (max <= 0) return 4;
+    const raw = max / 4, p = 10 ** Math.floor(Math.log10(raw));
+    return [1, 2, 2.5, 5, 10].map((k) => k * p).find((step) => step >= raw) * 4;
+  })();
+  const pw = W - L - R, ph = H - T - B;
+  const x = (i) => L + (starts.length === 1 ? pw / 2 : (pw * i) / (starts.length - 1));
+  const y = (v) => T + ph - (v / top) * ph;
+  let g = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = (top * k) / 4, yy = Math.round(y(v)) + 0.5;
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${k ? "var(--grid)" : "var(--axis)"}"/>`;
+    g += `<text class="tick" x="${L - 10}" y="${yy + 4}" text-anchor="end">${fmtAxis(v)}</text>`;
+  }
+  const every = Math.ceil(starts.length / Math.max(2, Math.floor(pw / 78)));
+  starts.forEach((s, i) => {
+    if (i % every && i !== starts.length - 1) return;
+    if (i !== starts.length - 1 && starts.length - 1 - i < every / 2) return;
+    const d = new Date(s);
+    const label = hourly ? hourLabel(d) : `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+    g += `<text class="tick" x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === starts.length - 1 ? "end" : "middle"}">${label}</text>`;
+  });
+  let defs = "";
+  for (const s of active) {
+    const pts = values[s.id].map((v, i) => [x(i), y(v)]);
+    const line = smooth(pts);
+    defs += `<linearGradient id="g-${s.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color(s.id)}" stop-opacity=".16"/><stop offset="1" stop-color="${color(s.id)}" stop-opacity="0"/></linearGradient>`;
+    g += `<path d="${line}L${pts.at(-1)[0]},${y(0)}L${pts[0][0]},${y(0)}Z" fill="url(#g-${s.id})"/>`;
+    g += `<path d="${line}" fill="none" stroke="${color(s.id)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  g += `<line id="cross" x1="0" x2="0" y1="${T}" y2="${T + ph}" stroke="var(--axis)" opacity="0"/><g id="marks"></g>`;
+  g += `<rect id="hit" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/>`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `${document.getElementById("chart-title").textContent} line chart`);
+  svg.innerHTML = `<defs>${defs}</defs>${g}`;
+  host.insertBefore(svg, tip);
+
+  const cross = svg.querySelector("#cross"), marks = svg.querySelector("#marks"), hit = svg.querySelector("#hit");
+  const scale = () => host.clientWidth / W;
+  hit.addEventListener("mousemove", (e) => {
+    const box = svg.getBoundingClientRect();
+    const px = (e.clientX - box.left) / scale();
+    const i = Math.max(0, Math.min(starts.length - 1, Math.round(((px - L) / pw) * (starts.length - 1))));
+    const cx = x(i);
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("opacity", "1");
+    marks.innerHTML = active.map((s) => `<circle cx="${cx}" cy="${y(values[s.id][i])}" r="4" fill="${color(s.id)}" stroke="var(--page)" stroke-width="2"/>`).join("");
+    const d = new Date(starts[i]);
+    const head = hourly ? `${MONTHS[d.getMonth()]} ${d.getDate()}, ${hourLabel(d)}` : `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+    const sumAt = active.reduce((a, s) => a + values[s.id][i], 0);
+    tip.innerHTML = `<div class="t-head">${head}</div>` + active.map((s) =>
+      `<div class="t-row"><span class="dot" style="background:${color(s.id)}"></span>${s.name}<b>${fmt(values[s.id][i])}</b></div>`).join("") +
+      (active.length > 1 ? `<div class="t-sum">Total<b>${fmt(sumAt)}</b></div>` : "");
+    tip.classList.add("on");
+    const left = cx * scale() + 14;
+    tip.style.left = `${left + tip.offsetWidth > host.clientWidth ? cx * scale() - tip.offsetWidth - 14 : left}px`;
+    tip.style.top = `${T * scale()}px`;
+  });
+  hit.addEventListener("mouseleave", () => { tip.classList.remove("on"); cross.setAttribute("opacity", "0"); marks.innerHTML = ""; });
+}
+
+function renderTable(rows) {
+  const models = new Map();
+  for (const r of rows) {
+    const key = `${r[C.provider]}\u0000${r[C.model]}`;
+    const m = models.get(key) ?? { series: r[C.provider], model: r[C.model], calls: 0, input: 0, cached: 0, tokens: 0, cost: 0, unpriced: 0 };
+    m.calls += r[C.calls]; m.cached += r[C.cached]; m.input += r[C.uncached] + r[C.cached] + r[C.cache_write];
+    m.tokens += total(r); m.cost += r[C.cost]; m.unpriced += r[C.unpriced_calls];
+    models.set(key, m);
+  }
+  const key = state.view === "tokens" ? "tokens" : "cost";
+  const list = [...models.values()].sort((a, b) => b[key] - a[key]);
+  const all = list.reduce((a, m) => a + m[key], 0) || 1;
+  const top = list[0]?.[key] || 1;
+  const table = document.getElementById("models");
+  if (!list.length) { table.innerHTML = `<tr><td colspan="7" class="empty">No usage in this range</td></tr>`; return; }
+  table.innerHTML = `<thead><tr><th>#</th><th>Model</th><th>Calls</th><th>Cache hit</th><th>Cost</th><th>Share</th><th>Tokens</th></tr></thead><tbody>` +
+    list.map((m, i) => `<tr><td>${i + 1}</td><td><span class="model"><span class="top">${m.model}<small>${nameOf(m.series)}</small></span>` +
+      `<span class="share" style="width:${Math.max(4, (m[key] / top) * 160)}px;background:${color(m.series)}"></span></span></td>` +
+      `<td>${m.calls.toLocaleString()}</td><td>${pct(m.input ? m.cached / m.input : null)}</td>` +
+      `<td>${m.unpriced === m.calls ? '<span class="faint">unpriced</span>' : usd(m.cost)}</td><td>${pct(m[key] / all)}</td><td>${tok(m.tokens)}</td></tr>`).join("") + "</tbody>";
+}
+
+function rel(ms) {
+  const d = ms - Date.now(), a = Math.abs(d);
+  const s = a < 3600e3 ? `${Math.max(1, Math.round(a / 60e3))}m` : a < 86400e3 ? `${Math.floor(a / 3600e3)}h ${Math.round((a % 3600e3) / 60e3)}m`
+    : `${Math.floor(a / 86400e3)}d ${Math.round((a % 86400e3) / 3600e3)}h`;
+  return d >= 0 ? `in ${s}` : `${s} ago`;
+}
+const limitName = (name) => name.replace(/\b5 hours\b/g, "5-hour");
+const day = (ms) => { const d = new Date(ms); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+
+function renderLimits() {
+  document.getElementById("limit-groups").innerHTML = GROUPS.map((g) => {
+    const windows = DATA.limits.filter((w) => w.provider === g.id).map((w) => ({ ...w, left: Math.max(0, Math.min(100, 100 - w.used_percent)) }));
+    const plan = (DATA.plans || {})[g.id];
+    const started = windows.filter((w) => w.resets_at);
+    const tightest = (started.length ? started : windows).reduce((a, w) => (a && a.left <= w.left ? a : w), null);
+    const meters = windows.length ? windows.map((w) => {
+      // Status follows what is left, and always comes with words, not color alone.
+      const flag = w.left <= 10 ? ["critical", "▲ Almost out"] : w.left <= 25 ? ["warning", "▲ Running low"] : null;
+      const fill = flag ? `var(--${flag[0]})` : color(/fable/i.test(w.name) ? "fable" : g.id);
+      return `<div class="meter"><div class="name">${limitName(w.name)}${flag ? `<span class="flag" style="color:var(--${flag[0]})">${flag[1]}</span>` : ""}</div>` +
+        `<div class="left"><b>${w.left.toFixed(0)}%</b><span>left</span></div>` +
+        `<div class="track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${w.left}" aria-label="${g.name} ${limitName(w.name)} remaining"><span style="width:${w.left}%;background:${fill}"></span></div>` +
+        `<div class="foot">${w.resets_at ? `Resets ${rel(w.resets_at)}` : "Not started"}${w.captured_at ? ` · Checked ${rel(w.captured_at)}` : ""}</div></div>`;
+    }).join("") : `<div class="faint">Limits unavailable</div>`;
+    let credits = "";
+    if (g.id !== "antigravity") {
+      const list = (DATA.reset_credits || []).filter((c) => c.provider === g.id).sort((a, b) => (a.expires_at ?? Infinity) - (b.expires_at ?? Infinity));
+      const known = (DATA.reset_credit_sources || []).includes(g.id);
+      credits = `<div class="credits"><div class="head">Reset credits${known && list.length ? ` · ${list.length}` : ""}</div>` +
+        (!known ? `<div class="faint">Account unavailable</div>` : !list.length ? `<div class="faint">None available</div>`
+          : list.map((c) => `<div class="credit"><span>${c.title}</span><span class="when">${c.expires_at ? `Expires ${day(c.expires_at)}` : "No expiry"}</span></div>`).join("")) + `</div>`;
+    }
+    const summary = tightest ? `<div class="tightest">Tightest: ${limitName(tightest.name)} · ${tightest.left.toFixed(0)}% left</div>` : "";
+    return `<div class="limit-row"><div><div class="group-head"><span class="dot" style="background:${color(g.id)}"></span>${g.name}${plan ? `<span class="plan">${plan}</span>` : ""}</div>${summary}${credits}</div>` +
+      `<div class="windows">${meters}</div></div>`;
+  }).join("");
+}
+
+document.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { state.view = b.dataset.view; render(); });
+document.querySelectorAll("[data-range]").forEach((b) => b.onclick = () => { state.range = Number(b.dataset.range); render(); });
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const view = { c: "cost", t: "tokens", l: "limits" }[e.key.toLowerCase()];
+  const range = { 1: 1, 2: 7, 3: 30, 4: 90 }[e.key];
+  if (view) { state.view = view; render(); } else if (range) { state.range = range; render(); }
+});
+let resizing;
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => state.view !== "limits" && render(), 80); });
+
+const gen = new Date(DATA.generated_at);
+document.getElementById("generated").textContent = `as of ${String(gen.getHours()).padStart(2, "0")}:${String(gen.getMinutes()).padStart(2, "0")}`;
+const notes = [];
+if (DATA.unpriced_models.length) notes.push(`Unpriced models: ${DATA.unpriced_models.join(", ")}`);
+if (DATA.errors.length) notes.push(`${DATA.errors.length} files could not be read`);
+notes.push("Claude Code deletes conversations after 30 days, so older Claude usage may be missing");
+document.getElementById("notes").textContent = notes.join(" · ");
+render();
+</script>
+</body>
+</html>

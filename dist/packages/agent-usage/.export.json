@@ -1,0 +1,19 @@
+{
+  "name": "agent-usage",
+  "version": "0.1.0",
+  "from": "src/packages/agent-usage",
+  "strip": [
+    ".gitignore",
+    "tests/**",
+    "**/__pycache__/**",
+    "**/*.pyc",
+    ".venv/**",
+    "uv.lock",
+    "dist/**",
+    "build/**",
+    "*.egg-info/**"
+  ],
+  "sourceHash": "sha256:637d87ea3f11e9ac",
+  "packageHash": "sha256:637d87ea3f11e9ac",
+  "exportedAt": "2026-12-04T18:01:22.488Z"
+}

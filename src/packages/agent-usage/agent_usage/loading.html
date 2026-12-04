@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Usage</title>
+<style>
+:root { color-scheme: dark; --page: #1c1b19; --text: #a39e96; --track: #2e2c28; --head: #ece8e1; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --page: #faf8f4; --text: #6e6961; --track: #e9e4dc; --head: #23201c; } }
+html, body { margin: 0; height: 100%; background: var(--page); }
+body { display: grid; place-items: center; font: 12.5px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--text); }
+.box { display: grid; justify-items: center; gap: 16px; }
+.spin { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--track); border-top-color: var(--head); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+</style>
+</head>
+<body>
+<div class="box" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><div>Collecting…</div></div>
+<script>
+// agent-usage writes ready.js next to this page once the dashboard is built; a file:// page can load
+// a sibling script, so try it until it exists. It replaces this page with the dashboard.
+(function poll() {
+  const s = document.createElement("script");
+  s.src = `ready.js?${Date.now()}`;
+  s.onerror = () => { s.remove(); setTimeout(poll, 300); };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
