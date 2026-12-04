@@ -34,13 +34,26 @@ git config core.hooksPath .githooks
 
 ## 배치
 
-Checkout의 부모 아래에 main과 topic worktree를 나란히 둡니다.
+저장소 체크아웃 구조에 따라 두 가지 배치 중 하나를 택합니다.
+
+1. **컨테이너 구조** (checkout 폴더 이름이 `main`이고 부모 폴더가 이 저장소 전용인 경우): 부모 아래에 `main`과 topic worktree를 나란히 둡니다.
 
 ```text
-<parent>/
+<repo>/
 ├─ main/
 ├─ auth-fix/
 └─ landing-refresh/
+```
+
+2. **단일 체크아웃 구조** (부모 폴더에 여러 저장소가 함께 놓인 경우, 예: `~/Projects/<repo>`): 공용 부모 폴더에 topic 폴더가 섞이거나 다른 저장소와 `<topic-slug>`가 충돌하지 않도록 부모 아래 `_worktrees/<repo>/`에 모읍니다.
+
+```text
+<projects>/
+├─ <repo>/
+└─ _worktrees/
+   └─ <repo>/
+      ├─ auth-fix/
+      └─ landing-refresh/
 ```
 
 `.claude/worktrees/**` 같은 repository 내부 path에는 worktree를 만들지 않습니다. In-repo worktree는 source search, formatter, watcher, generated artifact에 섞이고 parent checkout 제거와 lifecycle이 결합됩니다.
@@ -67,16 +80,27 @@ git -C /absolute/path/to/<topic-slug> status --short
 새 branch를 만들며 worktree를 추가합니다.
 
 ```bash
+# 컨테이너 구조 (<repo>/main)
 git worktree add ../<topic-slug> -b <branch>
+
+# 단일 체크아웃 구조 (<projects>/<repo>)
+git worktree add ../_worktrees/<repo>/<topic-slug> -b <branch>
 ```
 
 기존 branch를 checkout하면 `-b`를 빼고 실행합니다.
 
 ```bash
 git worktree add ../<topic-slug> <branch>
+git worktree add ../_worktrees/<repo>/<topic-slug> <branch>
 ```
 
 `<topic-slug>`는 작업 의도를 나타내는 kebab-case로 정합니다. 여러 writer가 같은 path를 수정하면 worktree를 나눠도 merge conflict만 뒤로 미루므로 write scope가 겹치지 않게 먼저 조정합니다.
+
+`prod` 체크아웃처럼 장기간 유지해야 하는 worktree는 생성 직후 lock을 걸어 정리 대상에서 제외합니다.
+
+```bash
+git worktree lock --reason "long-lived prod worktree" <worktree-path>
+```
 
 ## Machine-local 파일 전달
 
@@ -126,13 +150,40 @@ Carry output의 `carried`, `existing`, `missing` 개수를 확인합니다. 필�
 
 ## 정리
 
-작업을 마친 뒤 다른 worktree에서 대상 path를 제거합니다. 먼저 대상 worktree의 tracked·untracked 변경을 확인합니다. `.worktree-carry`의 `copy` entry는 ignored file일 수 있어 `git status`가 보호하지 않으므로 main worktree의 source와 별도로 비교하고, 필요한 변경은 대상 path 밖에 백업한 뒤 제거합니다.
+작업을 마친 뒤(PR 병합, 작업 취소, 위임 종료) 다른 worktree에서 대상 path와 병합된 로컬 브랜치를 함께 정리합니다. 먼저 대상 worktree의 tracked·untracked 변경과 활성 프로세스(실행 중인 shell·dev 서버)를 확인합니다. `.worktree-carry`의 `copy` entry는 ignored file일 수 있어 `git status`가 보호하지 않으므로 main worktree의 source와 별도로 비교하고, 필요한 변경은 대상 path 밖에 백업한 뒤 제거합니다.
 
 ```bash
-git worktree remove ../<topic-slug>
+git worktree remove <worktree-path>
 ```
 
 Uncommitted 변경이나 untracked file이 있으면 원인을 확인하고 보존 여부를 결정합니다. `--force`로 삭제해 사용자 작업을 버리지 않습니다.
+
+### 브랜치 정리
+
+Worktree를 제거한 뒤 연결됐던 작업 브랜치가 이미 반영됐다면 로컬 브랜치도 함께 삭제합니다. `main`, `master`, `stage`, `prod`, `develop` 같은 보호 브랜치는 삭제하지 않습니다.
+
+```bash
+# 일반 merge / fast-forward
+git branch -d <branch>
+```
+
+Squash merge나 rebase merge 뒤에는 `git branch -d`가 병합 여부를 인식하지 못해 거절할 수 있습니다. 이때는 PR 병합 기록(`gh pr list --head <branch> --state merged`)이나 원격 브랜치 삭제 상태(`git branch -vv`의 `: gone]`)를 확인한 뒤에만 강제 삭제합니다.
+
+```bash
+git branch -D <branch>
+```
+
+### 용량 회수와 자동 정리 기준
+
+Worktree 디스크 용량의 대부분은 소스가 아니라 worktree마다 공유되지 않는 gitignored dev·빌드 캐시(`.next`, `build`, `.dart_tool`, `storybook-static`, `.turbo`, `target` 등)입니다. 정리는 두 단계로 나눕니다.
+
+1. **Cold GC (캐시·빌드 산출물 비우기)**: 며칠 이상 쓰지 않은 unlocked worktree에서 gitignored 재생 가능 캐시·빌드 디렉터리만 삭제합니다. 코드, 브랜치, `.env.local`은 그대로 두면서 용량을 먼저 회수합니다.
+2. **Safe Full GC (worktree + 로컬 브랜치 제거)**: 아래 다섯 조건을 모두 만족하는 linked worktree만 자동으로 제거합니다. 하나라도 못 채우면 자동 삭제하지 않고 목록으로 보고합니다.
+   - `git worktree lock`이 걸려 있지 않음
+   - `git status --porcelain`이 비어 있음 (tracked·untracked 변경 없음)
+   - `.worktree-carry`의 `copy` 항목이 main worktree 원본과 바이트 단위로 동일함
+   - 실행 중인 프로세스나 활성 터미널이 해당 worktree 경로를 작업 디렉터리로 쓰지 않음
+   - 체크아웃된 브랜치가 보호 브랜치가 아니며, 기본 브랜치에 병합됐거나(일반 merge·PR merged) 원격 트래킹 브랜치가 `[gone]` 상태임
 
 정상적인 `git worktree remove` 뒤에는 `prune`이 필요하지 않습니다. 수동 삭제 등으로 missing worktree metadata가 남았을 때만 먼저 정리 대상을 확인합니다.
 
