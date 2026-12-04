@@ -80,7 +80,7 @@ type-driven하게 폴더를 구성합니다. 즉 폴더는 문서의 타입과 1
 - `history`: [`history.md`](../templates/history.md)
 - `backlog`: [`backlog.md`](../templates/backlog.md)
 
-템플릿이 없는 타입(`contract`, `architecture`, `workflow`, `profile`, `troubleshooting`)은 가장 가까운 템플릿의 frontmatter를 쓰고 `kind`만 바꿉니다. `workflow`는 이미 포팅된 워크플로우 문서를, `profile`은 같은 도메인의 `profiles/*.default.md`를 본보기로 삼습니다.
+템플릿이 없는 타입(`contract`, `architecture`, `workflow`, `profile`, `troubleshooting`)은 가장 가까운 템플릿의 frontmatter를 쓰고 `kind`만 바꿉니다. `workflow`는 저장소에 이미 있는 워크플로우 문서를, `profile`은 같은 도메인의 `profiles/*.default.md`를 본보기로 삼습니다.
 
 ## Frontmatter
 
