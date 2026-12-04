@@ -21,3 +21,7 @@ Read the bundled references below in full, in order, before acting. Follow them 
 3. In your final report state one line: `Profile: <path or "default">`, followed by the base ref you used when the profile defines one.
 
 Never edit the default; project values belong in the project file.
+
+## Scripts
+
+- `scripts/docs-drift.mjs` — run with `node <skill-dir>/scripts/docs-drift.mjs`

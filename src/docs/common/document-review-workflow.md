@@ -258,6 +258,8 @@ Corrections required:
 4. active backlog와 decision
 5. history와 낮은 위험 문서
 
+3번 안에서는 근거 코드가 문서보다 나중에 바뀐 문서를 먼저 고릅니다. 번들의 `scripts/docs-drift.mjs`를 저장소 안에서 실행하면 `related`에 코드 경로를 둔 현재 문서를 코드가 문서보다 늦게 바뀐 일수 순으로 보여 줍니다. 이 값은 고르는 순서를 정하는 신호이지 문서가 틀렸다는 판정이 아닙니다.
+
 대형 contract나 cross-app architecture는 사용자가 요청한 개수보다 작은 batch를 먼저 제안합니다. 기본 batch 상한은 검수 등급을 따르며 값은 프로필이 정합니다.
 
 한 batch에는 같은 등급의 문서만 담습니다. 등급이 섞이면 낮은 등급 상한에 맞춰야 하므로 `light` 등급의 처리량 이점이 사라집니다.

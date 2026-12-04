@@ -115,7 +115,7 @@ principle: "..."                        # decision 전용, 어느 원칙에서 �
 
 `title`과 본문 `# H1`은 항상 같은 값으로 맞춥니다.
 
-`related`는 단순 연관 목록이 아니라 독자가 다음에 읽을 문서입니다. 비어 있어도 되지만, 적은 경로는 존재해야 합니다. 스킬 정보는 frontmatter에 두지 않습니다. 어느 문서가 어느 스킬에 들어가는지는 스킬 선언이 소유하며, 그 규칙은 [스킬 규칙](../harness/conventions/skills.md)이 정합니다.
+`related`는 단순 연관 목록이 아니라 독자가 다음에 읽을 문서입니다. 현재 상태를 서술하는 문서는 근거가 되는 코드 경로도 여기에 적습니다. 그래야 코드가 바뀐 뒤 낡은 문서를 찾을 수 있습니다. 비어 있어도 되지만, 적은 경로는 존재해야 합니다. 스킬 정보는 frontmatter에 두지 않습니다. 어느 문서가 어느 스킬에 들어가는지는 스킬 선언이 소유하며, 그 규칙은 [스킬 규칙](../harness/conventions/skills.md)이 정합니다.
 
 `AGENTS.md`와 각 앱의 `README.md`는 이 frontmatter schema와 폴더 분류 밖에 있습니다. 검수할 때 `AGENTS.md`는 [문서 검수 워크플로우](document-review-workflow.md)의 `adapter` profile을, 각 앱의 `README.md`는 `current` profile을 따릅니다.
 
