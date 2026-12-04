@@ -2,5 +2,5 @@
   "name": "delegate",
   "description": "Use when running inside a Rex pane (REX_BLOCK is set) and a task would benefit from another provider's agent CLI working as a separate, visible session: an independent review before committing a large change, a second opinion on a design or root cause, independent research in parallel, or a fresh attempt after repeated failures. Use proactively when one of these triggers fits, without waiting to be asked. Do not use outside Rex, or for work your own runtime's native subagents can do equally well.",
   "reads": ["docs/common/delegation.md"],
-  "scripts": ["skills/delegate/scripts/delegate.mjs"]
+  "scripts": ["skills/delegate/scripts/delegate.mjs", "skills/delegate/scripts/rex-pane.mjs"]
 }

@@ -1,41 +1,21 @@
 #!/usr/bin/env node
 
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { TARGETS, TRUST_PROMPT, openPane, rex, tabPanes } from "./rex-pane.mjs";
 
 const READ_ROLES = ["review", "research", "design"];
 const WRITE_ROLES = ["implementation", "test"];
 const PANE_PREFIX = "delegate:";
 const POLL_MS = 5000;
-// 대화형 CLI가 처음 여는 폴더에서 묻는 신뢰 확인 화면의 문구.
-const TRUST_PROMPT = /trust (this|the contents of this) (folder|project)/i;
 
-// 대상 CLI별 대화형 실행 명령. 권한 확인을 끄고, 세션 한정 설정이 있는 시작 확인은 건너뛴다.
-// codex와 claude의 폴더 신뢰는 저장된 값만 읽으므로 여기서 건너뛸 수 없다.
-export const TARGETS = {
-  codex: ({ model, prompt }) => ["codex", "--dangerously-bypass-approvals-and-sandbox", ...(model ? ["-m", model] : []), prompt],
-  claude: ({ model, prompt }) => [
-    "claude", "--dangerously-skip-permissions",
-    "--settings", JSON.stringify({ skipDangerousModePermissionPrompt: true }),
-    ...(model ? ["--model", model] : []), prompt,
-  ],
-  agy: ({ model, prompt, cwd }) => [
-    "agy", "--dangerously-skip-permissions",
-    "--settings", JSON.stringify({ trustedWorkspaces: [cwd] }),
-    ...(model ? ["--model", model] : []), "-i", prompt,
-  ],
-};
+export { TARGETS };
 
 function fail(message, code = 2) {
   console.error(`delegate: ${message}`);
   process.exit(code);
-}
-
-function rex(args) {
-  return execFileSync("rex", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
 export function runFiles(run) {
@@ -60,20 +40,9 @@ export function initialPrompt({ role, run }) {
   ].filter(Boolean).join(" ");
 }
 
-// 위임 pane은 부모 오른쪽에 열고, 같은 탭에 이미 열린 위임 pane이 있으면 그 아래에 쌓는다.
-function placement(parent) {
-  try {
-    const view = JSON.parse(rex(["api", "call", "-s", parent, "session.view"]));
-    for (const window of view.windows ?? []) {
-      const blocks = (window.layers ?? []).flatMap((layer) => layer.blocks ?? []);
-      if (!blocks.some((b) => b.block_id === parent)) continue;
-      const delegates = blocks.filter((b) => (b.label ?? "").startsWith(PANE_PREFIX));
-      if (delegates.length) return { anchor: delegates.at(-1).block_id, split: "below" };
-    }
-  } catch {
-    // 배치를 조회하지 못해도 부모 오른쪽에 열면 된다.
-  }
-  return { anchor: parent, split: "right" };
+// 위임 pane은 부모 옆에 열고, 같은 탭에 이미 위임 pane이 있으면 마지막 위임 pane 옆에 연다. 방향은 기준 pane의 긴 쪽이다.
+function anchorFor(parent) {
+  return tabPanes(parent, PANE_PREFIX).at(-1)?.block_id ?? parent;
 }
 
 function start(argv) {
@@ -107,10 +76,12 @@ function start(argv) {
 
   const files = runFiles(run);
   fs.writeFileSync(files.brief, `${brief}\n`);
-  const { anchor, split } = placement(parent);
-  const created = JSON.parse(rex(["split", "-b", anchor, "--split", split, "--focus=false", "--cwd", cwd, "--label", label, "--json", "--", ...command]));
-  const block = created.block_ids?.[0];
-  if (!block) fail(`rex split returned no block: ${JSON.stringify(created)}`, 1);
+  let block;
+  try {
+    ({ block } = openPane({ anchor: anchorFor(parent), cwd, label, command, focus: false }));
+  } catch (error) {
+    fail(error.message, 1);
+  }
   fs.writeFileSync(files.meta, `${JSON.stringify({ to: values.to, role: values.role, cwd, block }, null, 2)}\n`);
   console.log(JSON.stringify({ run, block, answer: files.answer }));
 }

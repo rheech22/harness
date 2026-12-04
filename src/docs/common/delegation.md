@@ -74,7 +74,7 @@ related:
 
 ### 시작하고 기다리기
 
-`start`가 실행 폴더를 만들고 지시문을 `brief.md`로 저장한 뒤, 부모 pane 오른쪽에 위임 pane을 엽니다. 위임 pane이 이미 있으면 그 아래에 쌓습니다. 위임받은 에이전트에게는 "`brief.md`를 읽고 수행한 뒤 보고를 `answer.md`에 쓰고 마지막에 `done`을 만들라"는 첫 프롬프트만 넘깁니다.
+`start`가 실행 폴더를 만들고 지시문을 `brief.md`로 저장한 뒤, 부모 pane 옆에 위임 pane을 엽니다. 같은 탭에 위임 pane이 이미 있으면 마지막 위임 pane 옆에 엽니다. 방향은 기준 pane의 긴 쪽으로, 가로가 길면 오른쪽, 세로가 길면 아래입니다. 위임받은 에이전트에게는 "`brief.md`를 읽고 수행한 뒤 보고를 `answer.md`에 쓰고 마지막에 `done`을 만들라"는 첫 프롬프트만 넘깁니다.
 
 ```bash
 node <skill-dir>/scripts/delegate.mjs start --to codex --role review --cwd /abs/repo <<'EOF'

@@ -15,3 +15,4 @@ Read the bundled references below in full, in order, before acting. Follow them 
 ## Scripts
 
 - `scripts/delegate.mjs` — run with `node <skill-dir>/scripts/delegate.mjs`
+- `scripts/rex-pane.mjs` — run with `node <skill-dir>/scripts/rex-pane.mjs`
