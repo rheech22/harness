@@ -21,12 +21,14 @@ function repo(t) {
 }
 
 // 실제 설정 원본의 명령을 그대로 실행해 렌더링된 경로까지 확인한다.
-function run(input, runtime = "claude") {
+function runRaw(input, runtime = "claude") {
   const { statusLine } = renderConfig(fs.readFileSync(path.join(root, `src/adapters/${runtime}/settings.json`), "utf8"));
   const result = spawnSync("/bin/sh", ["-c", statusLine.command], { input, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  return plain(result.stdout).trimEnd();
+  return result.stdout.trimEnd();
 }
+
+const run = (input, runtime = "claude") => plain(runRaw(input, runtime));
 
 test("shows folder, branch, model and context usage", (t) => {
   const dir = repo(t);
@@ -65,4 +67,20 @@ test("gemini statusline renders workspace, vcs, model, context and remaining quo
   assert.equal(run(JSON.stringify(input), "gemini"), `${path.basename(dir)} · feature · Gemini 4 · ctx 10% · 5h 75% · 7d 91%`);
   assert.equal(run(JSON.stringify({ cwd: "/tmp/demo", vcs: { branch: "main", dirty: true }, model: { id: "gemini-pro" } }), "gemini"), "demo · main* · gemini-pro");
   assert.equal(run("not json", "gemini"), "");
+});
+
+test("statusline colors reflect branch cleanliness, context thresholds and quota levels", () => {
+  const warn = runRaw(JSON.stringify({
+    cwd: "/tmp/demo",
+    vcs: { branch: "main", dirty: true },
+    model: { display_name: "Gemini 4" },
+    context_window: { used_percentage: 82 },
+    quota: { "gemini-5h": { remaining_fraction: 0.15 }, "gemini-7d": { remaining_fraction: 0.4 } },
+  }), "gemini");
+  assert.match(warn, /\x1b\[36mdemo\x1b\[0m/);
+  assert.match(warn, /\x1b\[33mmain\*\x1b\[0m/);
+  assert.match(warn, /\x1b\[1mGemini 4\x1b\[0m/);
+  assert.match(warn, /\x1b\[31mctx 82%\x1b\[0m/);
+  assert.match(warn, /\x1b\[31m5h 15%\x1b\[0m/);
+  assert.match(warn, /\x1b\[33m7d 40%\x1b\[0m/);
 });
