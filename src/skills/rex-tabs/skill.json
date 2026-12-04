@@ -1,5 +1,5 @@
 {
   "name": "rex-tabs",
-  "description": "Use when running inside a Rex pane (REX_BLOCK is set) and the user asks to retire, archive, settle, snooze, defer, or bring back a Rex tab or pane, including the current conversation's own tab (\"이 탭 정리해 줘\", \"두 시간 뒤에 다시 띄워 줘\", \"아까 정리한 탭 꺼내 줘\"). Calls the Rex config's retire, retire_pane, snooze and unretire actions without their prompts. Do not use outside Rex.",
+  "description": "Use when running inside a Rex pane (REX_BLOCK is set) and the user asks to retire, archive, settle, snooze, defer, or bring back a Rex tab or pane, including the current conversation's own tab (\"이 탭 은퇴시켜 줘\", \"이 탭 정리해 줘\", \"내일까지 재우자\", \"두 시간 뒤에 다시 띄워 줘\", \"아까 은퇴시킨 탭 꺼내 줘\"). Retire means 은퇴; snooze means 재우기. Calls the Rex config's retire, retire_pane, snooze and unretire actions without their prompts. Do not use outside Rex.",
   "reads": ["docs/common/rex-tabs.md"]
 }
