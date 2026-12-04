@@ -31,7 +31,10 @@
       "ast-grep-outline",
       "find-skills",
       "excalibridge",
-      "rex-show"
+      "rex-show",
+      "systematic-debugging",
+      "verification-before-completion",
+      "grill-me"
     ],
     "writing": [
       "explain"
@@ -51,7 +54,10 @@
     "ast-grep": "ast-grep/agent-skill",
     "ast-grep-outline": "ast-grep/agent-skill",
     "find-skills": "vercel-labs/skills",
-    "playwright-cli": "microsoft/playwright-cli"
+    "playwright-cli": "microsoft/playwright-cli",
+    "systematic-debugging": "obra/superpowers",
+    "verification-before-completion": "obra/superpowers",
+    "grill-me": "mattpocock/skills"
   },
   "publish": {
     "code-review": {
