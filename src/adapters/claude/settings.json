@@ -6,6 +6,9 @@
     "command": "node {{path:src/adapters/claude/statusline.mjs}}",
     "padding": 0
   },
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "{{dir:src/adapters/claude/mods/fold-output}}:{{dir:src/adapters/claude/mods/inline-image}}"
+  },
   "modelSettings": {
     "claude-opus-5-5": {
       "autoCompactWindow": 1000000

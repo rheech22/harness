@@ -1,0 +1,1 @@
+{ "name": "fold-output", "version": "0.1.0", "description": "Folds long tool output, long Bash commands and long agent messages in the transcript", "types": "./types/index.d.ts" }

@@ -4,3 +4,6 @@ node_modules/
 /.claude/
 /.codex/
 /.cursor/
+# Claude Code가 mod를 로드할 때 타입 선언과 tsconfig를 mod 폴더에 생성한다
+/src/adapters/claude/mods/*/.claude-plugin/types/
+/src/adapters/claude/mods/*/tsconfig.json

@@ -140,6 +140,17 @@ test("path tokens become shell-quoted checkout paths and must name a file inside
   assert.throws(() => renderConfig('{"command":"{{path:/etc/hosts}}"}', harnessRoot), /inside the harness checkout/);
 });
 
+test("dir tokens become unquoted checkout paths for path lists", (t) => {
+  const f = fixture(t);
+  const harnessRoot = path.join(f.base, "harness with 'quote'");
+  fs.mkdirSync(path.join(harnessRoot, "mods/a"), { recursive: true });
+  fs.mkdirSync(path.join(harnessRoot, "mods/b"), { recursive: true });
+  const rendered = renderConfig('{"env":{"DIRS":"{{dir:mods/a}}:{{dir:mods/b}}"}}', harnessRoot);
+  assert.equal(rendered.env.DIRS, `${path.join(harnessRoot, "mods/a")}:${path.join(harnessRoot, "mods/b")}`);
+  assert.throws(() => renderConfig('{"x":"{{dir:mods/missing}}"}', harnessRoot), /\{\{dir:mods\/missing\}\}: file not found/);
+  assert.throws(() => renderConfig('{"x":"{{dir:../outside}}"}', harnessRoot), /inside the harness checkout/);
+});
+
 test("configuration CLI defaults to dry-run and rejects unknown runtime and options", (t) => {
   const f = fixture(t);
   const cli = path.join(root, "scripts/configure.mjs");
