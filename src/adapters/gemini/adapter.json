@@ -1,0 +1,14 @@
+{
+  "runtime": "gemini",
+  "targets": {
+    "instructions": "~/.gemini/AGENTS.md"
+  },
+  "links": [
+    {
+      "src": "@root/AGENTS.md",
+      "to": [
+        "instructions"
+      ]
+    }
+  ]
+}

@@ -24,11 +24,12 @@ test("a relocated checkout installs independently without dotfiles or a HOME/har
   };
   run("build.mjs");
   run("check.mjs");
-  run("link.mjs", ["--profile", "common,writing", "--runtime", "claude,codex", "--apply"]);
+  run("link.mjs", ["--profile", "common,writing", "--runtime", "claude,codex,gemini", "--apply"]);
   run("configure.mjs", ["--runtime", "claude,codex", "--apply"]);
   assert.equal(fs.existsSync(path.join(home, "dotfiles")), false);
   assert.equal(fs.existsSync(path.join(home, "harness")), false);
   assert.equal(fs.realpathSync(path.join(home, ".claude/CLAUDE.md")), path.join(fs.realpathSync(checkout), "AGENTS.md"));
+  assert.equal(fs.realpathSync(path.join(home, ".gemini/AGENTS.md")), path.join(fs.realpathSync(checkout), "AGENTS.md"));
   assert.equal(fs.realpathSync(path.join(home, ".agents/skills/explain")), path.join(fs.realpathSync(checkout), "dist/skills/explain"));
   for (const rel of [".claude/settings.json", ".codex/hooks.json"]) {
     const file = path.join(home, rel);
@@ -48,5 +49,6 @@ test("a relocated checkout installs independently without dotfiles or a HOME/har
   assert.equal(JSON.parse(fs.readFileSync(local)).theme, "local-theme");
   assert.equal(fs.readFileSync(path.join(checkout, "src/adapters/claude/settings.json"), "utf8"), original);
   assert.equal(fs.existsSync(path.join(home, ".codex/config.toml")), false);
-  run("link.mjs", ["--profile", "common,writing", "--runtime", "claude,codex", "--apply"]);
+  assert.equal(fs.existsSync(path.join(home, ".gemini/antigravity-cli/settings.json")), false);
+  run("link.mjs", ["--profile", "common,writing", "--runtime", "claude,codex,gemini", "--apply"]);
 });
