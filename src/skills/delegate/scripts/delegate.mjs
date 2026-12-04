@@ -120,10 +120,10 @@ async function wait(argv) {
     if (fs.existsSync(files.done)) {
       const answer = fs.existsSync(files.answer) ? fs.readFileSync(files.answer, "utf8").trim() : "(no answer.md was written)";
       console.log(answer);
-      // settle_pane은 Rex 설정의 확장 액션이다. 없으면 pane을 그대로 둔다.
+      // retire_pane은 Rex 설정의 확장 액션이다. 없으면 pane을 그대로 둔다.
       try {
-        rex(["do", "settle_pane", "-s", block, "-b", block]);
-        console.log(`\n[delegate] done; pane ${block} settled`);
+        rex(["do", "retire_pane", "-s", block, "-b", block]);
+        console.log(`\n[delegate] done; pane ${block} retired`);
       } catch {
         console.log(`\n[delegate] done; pane ${block} left open`);
       }

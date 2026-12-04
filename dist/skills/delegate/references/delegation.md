@@ -98,7 +98,7 @@ EOF
 node <skill-dir>/scripts/delegate.mjs wait /tmp/delegate-abc123 --timeout 30m
 ```
 
-`wait`는 `done`이 생기면 `answer.md`를 출력하고 위임 pane을 settled 세션으로 옮긴 뒤 종료합니다. 이동에는 Rex 설정의 `settle_pane` 액션이 필요하며, 없으면 pane을 그대로 둡니다. settled로 옮긴 세션은 살아 있어 나중에 열어 대화를 이어 갈 수 있습니다.
+`wait`는 `done`이 생기면 `answer.md`를 출력하고 위임 pane을 retired 세션으로 옮긴 뒤 종료합니다. 이동에는 Rex 설정의 `retire_pane` 액션이 필요하며, 없으면 pane을 그대로 둡니다. retired로 옮긴 세션은 살아 있어 나중에 열어 대화를 이어 갈 수 있습니다.
 
 | `wait` 종료 코드 | 뜻 | 다음 행동 |
 | --- | --- | --- |
