@@ -1,0 +1,19 @@
+{
+  "name": "rex-show",
+  "version": "0.1.0",
+  "from": "src/packages/rex-show",
+  "strip": [
+    ".gitignore",
+    "tests/**",
+    "**/__pycache__/**",
+    "**/*.pyc",
+    ".venv/**",
+    "uv.lock",
+    "dist/**",
+    "build/**",
+    "*.egg-info/**"
+  ],
+  "sourceHash": "sha256:7e0607ff5126a775",
+  "packageHash": "sha256:7e0607ff5126a775",
+  "exportedAt": "2026-12-04T09:36:51.118Z"
+}
