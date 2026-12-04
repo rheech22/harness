@@ -26,6 +26,7 @@
       "coding-conventions",
       "testing-conventions",
       "git-worktrees",
+      "delegate",
       "ast-grep",
       "ast-grep-outline",
       "find-skills",
@@ -159,7 +160,8 @@
     },
     "rex": {
       "requiredBy": [
-        "rex-show"
+        "rex-show",
+        "delegate"
       ],
       "install": "Install Rex from https://www.superlogical.com/rex",
       "check": "rex --help"
