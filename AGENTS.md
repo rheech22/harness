@@ -18,6 +18,8 @@
 ## CLI 도구 라우팅
 - 텍스트 검색은 `rg`, JSON은 `jq`, 구조 검색은 `ast-grep` skill, 구조 파악은 `ast-grep-outline` skill.
 - `hyperfine`은 명시적 성능 작업에만 쓴다.
+- 브라우저 자동화는 `agent-browser`. 처음 쓰기 전에 실행할 바이너리의 문서(`agent-browser skills get core`, 터미널 pane 브라우저에서는 `terminal-browser action -- --help`)를 읽는다.
+- 데스크톱 앱 조작은 `agent-desktop`. 처음 쓰기 전에 `agent-desktop skills get desktop`과 `skills get platform`을 읽는다. 브라우저는 탭·확장·권한 창 같은 브라우저 UI만 다루고, 페이지 안의 작업은 `agent-browser`로 한다.
 
 ## Skill 라우팅
 - 사용 가능한 skill의 `description`이 요청과 맞으면 첫 작업으로 그 skill을 로드한다.

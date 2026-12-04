@@ -186,6 +186,7 @@
     },
     "agent-browser": {
       "requiredBy": [
+        "*",
         "browser-verification"
       ],
       "install": "npm install -g agent-browser && agent-browser install",
@@ -233,6 +234,13 @@
       ],
       "install": "brew install --cask android-platform-tools",
       "check": "adb version"
+    },
+    "agent-desktop": {
+      "requiredBy": [
+        "*"
+      ],
+      "install": "npm install -g agent-desktop",
+      "check": "agent-desktop version"
     }
   },
   "adapters": "src/adapters",
