@@ -40,13 +40,18 @@
       "fsd-architecture",
       "web-ui-conventions",
       "storybook-conventions",
-      "web-accessibility"
+      "web-accessibility",
+      "product-verification",
+      "browser-verification",
+      "playwright-cli",
+      "device-verification"
     ]
   },
   "external": {
     "ast-grep": "ast-grep/agent-skill",
     "ast-grep-outline": "ast-grep/agent-skill",
-    "find-skills": "vercel-labs/skills"
+    "find-skills": "vercel-labs/skills",
+    "playwright-cli": "microsoft/playwright-cli"
   },
   "publish": {
     "code-review": {
@@ -172,6 +177,56 @@
       ],
       "install": "Install terminal-browser from https://terminal-browser.com",
       "check": "terminal-browser --version"
+    },
+    "agent-browser": {
+      "requiredBy": [
+        "browser-verification"
+      ],
+      "install": "npm install -g agent-browser && agent-browser install",
+      "check": "agent-browser --version"
+    },
+    "playwright-cli": {
+      "requiredBy": [
+        "playwright-cli",
+        "browser-verification"
+      ],
+      "install": "npm install -g @playwright/cli",
+      "check": "playwright-cli --version"
+    },
+    "agent-device": {
+      "requiredBy": [
+        "device-verification"
+      ],
+      "install": "npm install -g agent-device",
+      "check": "agent-device --version"
+    },
+    "ios-webkit-debug-proxy": {
+      "requiredBy": [
+        "device-verification"
+      ],
+      "install": "brew install ios-webkit-debug-proxy",
+      "check": "ios_webkit_debug_proxy --help"
+    },
+    "libimobiledevice": {
+      "requiredBy": [
+        "device-verification"
+      ],
+      "install": "brew install libimobiledevice",
+      "check": "idevice_id --version"
+    },
+    "pymobiledevice3": {
+      "requiredBy": [
+        "device-verification"
+      ],
+      "install": "uv tool install pymobiledevice3",
+      "check": "pymobiledevice3 --help"
+    },
+    "adb": {
+      "requiredBy": [
+        "device-verification"
+      ],
+      "install": "brew install --cask android-platform-tools",
+      "check": "adb version"
     }
   },
   "adapters": "src/adapters",

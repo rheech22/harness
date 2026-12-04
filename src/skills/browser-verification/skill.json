@@ -1,0 +1,6 @@
+{
+  "name": "browser-verification",
+  "description": "Use when a web change must be checked in a real browser: comparing a screen with a design, responsive widths, styles and spacing, keyboard focus, counting network requests, or injecting WebSocket failures. Covers choosing between the visible terminal-pane browser and a headless agent-browser, and when to fall back to playwright-cli or a Playwright script. Not for deciding which scenarios to verify; use product-verification. Not for native app WebViews on phones; use device-verification.",
+  "reads": ["docs/web/browser-verification.md"],
+  "profile": { "name": "browser-verification", "default": "docs/web/profiles/browser-verification.default.md", "projectPath": "docs/profiles/browser-verification.md" }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "device-verification",
+  "description": "Use when a change must be checked, reproduced, or measured on an iOS simulator, Android emulator, or a connected physical iPhone or Android phone: operating an app, its WebView, or mobile Safari/Chrome, tapping and typing on the device, reading the WebView DOM or running JS in it, keyboard and safe-area behavior, or when a device is not detected or cannot be controlled. Do not use for desktop browser checks; use browser-verification.",
+  "reads": ["docs/web/device-verification.md"],
+  "scripts": ["skills/device-verification/scripts/device.mjs"],
+  "profile": { "name": "device-verification", "default": "docs/web/profiles/device-verification.default.md", "projectPath": "docs/profiles/device-verification.md" }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "product-verification",
+  "description": "Use when implementing or finishing a change to user-facing behavior (screens, input, navigation, loading, async or realtime state): choose the user journey and rules before coding, pick the risk-based verification scenarios, record evidence, separate unverified scope in the completion report, and fold repeated feedback into guidance. Not for the browser or device tooling itself; use browser-verification or device-verification.",
+  "reads": ["docs/web/product-change-verification.md", "docs/web/product-ux.md", "docs/web/interaction-implementation.md"],
+  "profile": { "name": "product-verification", "default": "docs/web/profiles/product-verification.default.md", "projectPath": "docs/profiles/product-verification.md" }
+}

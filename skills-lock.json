@@ -1,23 +1,30 @@
 {
-  "version": 1,
   "skills": {
     "ast-grep": {
-      "source": "ast-grep/agent-skill",
-      "sourceType": "github",
+      "computedHash": "66228b33a8e8327e2f3eeef8b7c9135bfd0e9ed11990529b0f1cef4d8fc7bf55",
       "skillPath": "ast-grep/skills/ast-grep/SKILL.md",
-      "computedHash": "55ab409e6afd238ebab8f29d9a5230d513b6d0102e0eb9f71c554a95d1344bd6"
+      "source": "ast-grep/agent-skill",
+      "sourceType": "github"
     },
     "ast-grep-outline": {
-      "source": "ast-grep/agent-skill",
-      "sourceType": "github",
+      "computedHash": "240558dce6653c89adda273a3de85337fcd50e9408fb48880f85908b49ffbc32",
       "skillPath": "ast-grep/skills/outline/SKILL.md",
-      "computedHash": "01260e3e36c2559e4a254446a2a991b94d656697ccb7e2f31811df85a29da099"
+      "source": "ast-grep/agent-skill",
+      "sourceType": "github"
     },
     "find-skills": {
-      "source": "vercel-labs/skills",
-      "sourceType": "github",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
       "skillPath": "skills/find-skills/SKILL.md",
-      "computedHash": "913b9d37d0d54047dd65222bb8c67b2bf04e3cb87dcad1729068d7a8b2c8c396"
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "playwright-cli": {
+      "commit": "bca79d3697a752a0b7fbfaeb09bcff18b9dab0a2",
+      "computedHash": "54c3f1e47b2566ecc3a2c1515823f77f4609edfe8029351924311dafc0d2ba66",
+      "skillPath": "skills/playwright-cli/SKILL.md",
+      "source": "microsoft/playwright-cli",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
