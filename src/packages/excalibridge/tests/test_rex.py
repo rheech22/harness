@@ -191,6 +191,10 @@ class ServerLiveReloadAndBindingTests(unittest.TestCase):
         ans["version"] += 1
         core.write_scene(self.root / self.rel, scene)
 
+        with urlopen(f"{base}/_excalibridge/hangul-ime.mjs") as r:
+            self.assertIn("javascript", r.headers["Content-Type"])
+            self.assertIn(b"attachHangulIME", r.read())
+
         with urlopen(f"{base}/_excalibridge/changes?file={self.rel}") as r:
             changes = json.loads(r.read())
         self.assertEqual(changes["count"], 1)

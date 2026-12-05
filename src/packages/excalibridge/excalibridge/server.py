@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import json
 import os
+import select
 import sys
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from excalibridge import __version__, core
+from excalibridge import __version__, core, ime
 from excalibridge.adapters import dispatch
 
 VIEWER = Path(__file__).parent / "viewer" / "index.html"
@@ -108,8 +110,8 @@ def make_handler(cfg: core.ProjectConfig):
             if not u.path.startswith(PREFIX):
                 return super().do_GET()
             op = u.path[len(PREFIX):]
-            if op == "embeddable.mjs":
-                data = (VIEWER.parent / "embeddable.mjs").read_bytes()
+            if op in ("embeddable.mjs", "hangul-ime.mjs"):
+                data = (VIEWER.parent / op).read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/javascript; charset=utf-8")
                 self.send_header("Content-Length", str(len(data)))
@@ -124,6 +126,40 @@ def make_handler(cfg: core.ProjectConfig):
                 return self.wfile.write(html)
             if op == "health":
                 return self._json({"ok": True, "version": __version__, "root": str(root)})
+            if op == "ime":
+                w = ime.watcher()
+                ver, state = w.snapshot()
+                if parse_qs(u.query).get("once", [""])[0] == "1":
+                    return self._json(state)
+                if not state["supported"]:
+                    # EventSource stops reconnecting after a 204.
+                    self.send_response(204)
+                    return self.end_headers()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                # No Content-Length: the stream ends when this handler closes the connection.
+                self.close_connection = True
+                try:
+                    self.connection.settimeout(5.0)
+                    frame = f"data: {json.dumps(state)}\n\n".encode()
+                    # A streaming client sends no further data. Readability signals EOF or a new request.
+                    while not select.select([self.connection], [], [], 0)[0]:
+                        if frame:
+                            self.wfile.write(frame)
+                            self.wfile.flush()
+                            heartbeat_at = time.monotonic() + 20.0
+                        next_ver, next_state = w.wait_change(ver, timeout=1.0)
+                        if next_ver != ver:
+                            ver = next_ver
+                            frame = f"data: {json.dumps(next_state)}\n\n".encode()
+                        elif time.monotonic() >= heartbeat_at:
+                            frame = b": keepalive\n\n"
+                        else:
+                            frame = None
+                except OSError:
+                    return
             rel = self._rel(u)
             if rel is None:
                 return
@@ -172,6 +208,7 @@ def make_handler(cfg: core.ProjectConfig):
 
 def serve(cfg: core.ProjectConfig, host: str = "127.0.0.1") -> None:
     httpd = ThreadingHTTPServer((host, cfg.port), make_handler(cfg))
+    httpd.daemon_threads = True
     print(f"excalibridge {__version__} serving {cfg.root} on http://{host}:{cfg.port}", flush=True)
     try:
         httpd.serve_forever()

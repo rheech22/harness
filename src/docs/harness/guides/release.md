@@ -38,7 +38,7 @@ related:
 ```bash
 cd src/packages/excalibridge
 python -m unittest discover -s tests
-node --test tests/test_embeddable.mjs
+node --test tests/test_embeddable.mjs tests/test_hangul_ime.mjs
 cd ../../..
 node --test scripts/tests/export.test.mjs
 node scripts/build.mjs

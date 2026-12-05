@@ -14,7 +14,7 @@ a `terminal-browser` pane beside your session and binds Send back to that pane a
 ## Install
 
 ```bash
-uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.8.0#subdirectory=dist/packages/excalibridge'
+uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.8.1#subdirectory=dist/packages/excalibridge'
 ```
 
 The package is distributed from a versioned snapshot in the harness repository.
@@ -77,7 +77,7 @@ Details and the canvas notation are in [SKILL.md](SKILL.md) and [references/prot
 
 ```bash
 python -m unittest discover -s tests
-node --test tests/test_embeddable.mjs    # optional Node.js check for viewer URL policy
+node --test tests/test_embeddable.mjs tests/test_hangul_ime.mjs   # optional Node.js checks for the viewer
 ```
 
 Versioned with [SemVer](https://semver.org); see [CHANGELOG.md](CHANGELOG.md). Releases use harness tags `excalibridge-v<version>`; the package version is owned by

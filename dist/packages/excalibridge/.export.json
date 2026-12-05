@@ -1,6 +1,6 @@
 {
   "name": "excalibridge",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "from": "src/packages/excalibridge",
   "strip": [
     ".gitignore",
@@ -12,7 +12,7 @@
     "build/**",
     "*.egg-info/**"
   ],
-  "sourceHash": "sha256:754f6ab5638eb3cf",
-  "packageHash": "sha256:754f6ab5638eb3cf",
-  "exportedAt": "2026-12-05T05:01:22.493Z"
+  "sourceHash": "sha256:29965ad3f4d5beea",
+  "packageHash": "sha256:29965ad3f4d5beea",
+  "exportedAt": "2026-12-05T05:38:42.205Z"
 }

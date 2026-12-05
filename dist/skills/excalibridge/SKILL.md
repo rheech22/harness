@@ -14,7 +14,7 @@ Files live in the repository as `*.excalidraw`, so decisions stay versioned.
 ## Setup (once per machine)
 
 ```bash
-uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.8.0#subdirectory=dist/packages/excalibridge'
+uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.8.1#subdirectory=dist/packages/excalibridge'
 ```
 
 Per project, nothing is required. `excalibridge open <file>` starts a local server for the
@@ -94,6 +94,14 @@ The send button always appends to `~/.excalibridge/inbox.ndjson`. Add adapters t
 
 Adapter and label changes apply immediately without restarting the server.
 Test configured adapters with `excalibridge notify test`.
+
+## Korean input in terminal-browser
+
+terminal-browser does not pass macOS IME composition to the page, so the viewer has its own
+2-bulsik input. On macOS it follows the system input source (the user's usual switch key works);
+the `EN`/`한` button next to Send or `Shift+Space` while editing canvas text toggles it by hand.
+If the user reports that Korean does not type, point them to that button, or to
+`excalibridge open --system-browser <file>`.
 
 ## Limits
 

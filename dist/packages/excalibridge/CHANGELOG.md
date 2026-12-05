@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [SemVer](https://semver.org).
 
+## [0.8.1] - 2026-12-05
+
+### Added
+- Built-in Korean 2-bulsik (두벌식) input in the viewer, for terminal-browser panes where the macOS
+  IME composition never reaches the page. Toggle with the `EN`/`한` button next to Send or
+  `Shift+Space` while editing canvas text. Native IME composition events (OS browsers) are left untouched.
+- On macOS the local server watches the selected input source (`/_excalibridge/ime`, server-sent
+  events) and the viewer follows it, so the usual Korean/English switch key also switches the
+  built-in input.
+
 ## [0.8.0] - 2026-12-05
 
 ### Added

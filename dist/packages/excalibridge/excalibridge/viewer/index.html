@@ -14,6 +14,10 @@
   .xb-ui button:hover { background: var(--color-primary-darker, #5b57d1); }
   .xb-ui button:disabled { opacity: .55; cursor: default; }
   .xb-ui button.idle { background: var(--island-bg-color, #fff); color: var(--color-gray-50, #999); border-color: var(--default-border-color, #ddd); opacity: 1; cursor: help; }
+  .xb-ui button.ime { width: auto; min-width: 36px; padding: 0 8px; font: 600 12px system-ui; background: var(--island-bg-color, #fff); color: var(--color-gray-60, #555); border-color: var(--default-border-color, #ddd); }
+  .xb-ui button.ime:hover { background: var(--color-gray-10, #f5f5f5); }
+  .xb-ui button.ime.active { background: var(--color-primary, #6965db); color: #fff; border-color: var(--color-primary, #6965db); }
+  .xb-ui button.ime.active:hover { background: var(--color-primary-darker, #5b57d1); }
   .xb-ui button svg { width: 18px; height: 18px; display: block; }
   .xb-ui button.busy svg { animation: xb-fly .8s ease-in-out infinite; }
   @keyframes xb-fly { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(3px, -3px); } }
@@ -32,6 +36,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { localEmbedURL } from "/_excalibridge/embeddable.mjs";
+import { attachHangulIME } from "/_excalibridge/hangul-ime.mjs";
 
 const API = "/_excalibridge/";
 const params = new URLSearchParams(location.search);
@@ -187,9 +192,45 @@ async function pollFile() {
 setInterval(pollFile, 3000);
 setInterval(refreshServerPending, 3000);
 
+let imeEnabled = false;
+const renderImeState = () => {
+  const b = document.getElementById("xb-ime");
+  if (!b) return;
+  b.textContent = imeEnabled ? "한" : "EN";
+  b.classList.toggle("active", imeEnabled);
+  b.setAttribute("aria-pressed", String(imeEnabled));
+};
+const setImeEnabled = (next, { announce = false } = {}) => {
+  if (imeEnabled === next) { renderImeState(); return; }
+  imeEnabled = next;
+  hangulIme.reset();
+  renderImeState();
+  if (announce) pinStatus(imeEnabled ? "Korean 2-bulsik IME ON (Shift+Space)" : "Korean 2-bulsik IME OFF (Shift+Space)", 2000);
+};
+const toggleIme = () => setImeEnabled(!imeEnabled, { announce: true });
+const hangulIme = attachHangulIME(document, { isEnabled: () => imeEnabled, onToggle: toggleIme });
+if (typeof EventSource !== "undefined") {
+  try {
+    const es = new EventSource(API + "ime");
+    es.onmessage = (ev) => {
+      try {
+        const s = JSON.parse(ev.data);
+        if (s.supported && typeof s.korean === "boolean") setImeEnabled(s.korean);
+      } catch {}
+    };
+  } catch {}
+}
+
 // ---------------------------------------------------------------- UI
 const TopRightUI = () => React.createElement("div", { className: "xb-ui" },
   React.createElement("span", { id: "xb-status", className: "status" }, file || "no file"),
+  React.createElement("button", {
+    id: "xb-ime", className: imeEnabled ? "ime active" : "ime", type: "button",
+    title: "Korean 2-bulsik IME (follows macOS; Shift+Space while editing text)",
+    "aria-label": "Toggle Korean IME", "aria-pressed": String(imeEnabled),
+    onMouseDown: (e) => e.preventDefault(),  // keep focus on the active Excalidraw textarea when clicking
+    onClick: () => toggleIme(),
+  }, imeEnabled ? "한" : "EN"),
   React.createElement("button", { id: "xb-send", title: "Send to agent (Cmd/Ctrl+Enter; Shift+click forces)", "aria-label": "Send",
       onClick: (e) => { if (idleReason && !e.shiftKey) { pinStatus(idleReason + " Shift+click sends anyway."); return; }
                         window.sendScene("", { force: e.shiftKey }).catch(err => pinStatus("Send failed: " + err)); } },
@@ -216,7 +257,7 @@ createRoot(document.getElementById("app")).render(React.createElement(Excalidraw
     });
   },
   renderTopRightUI: () => React.createElement(TopRightUI),
-  excalidrawAPI: (a) => { api = a; window.excalidrawAPI = a; savedSnapshot = snap(initialData.elements || []); document.title = "excalibridge · " + file; refreshMtime(); refreshServerPending(); },
+  excalidrawAPI: (a) => { api = a; window.excalidrawAPI = a; savedSnapshot = snap(initialData.elements || []); document.title = "excalibridge · " + file; refreshMtime(); refreshServerPending(); renderImeState(); },
   onChange: () => { if (!api) return; const n = window.unsavedChanges().count; if (n > 0) scheduleAutosave(); renderSendState(); },
 }));
 </script>
