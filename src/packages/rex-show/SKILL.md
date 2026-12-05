@@ -1,6 +1,6 @@
 ---
 name: rex-show
-description: Show a result beside the conversation as a rendered page in a terminal-browser pane, and take the user's pointed feedback back. Use when the session runs in a Rex pane (REX_BLOCK is set) and a result reads better rendered than as terminal text — a long table, a Markdown document, a report from html-report, an image, a diff — or when the user asks to show or preview something. Do not use for short answers, or outside Rex; answer in chat instead.
+description: Show a result beside the conversation as a rendered page in a terminal-browser pane, and take the user's pointed feedback back. Use when the session runs in a Rex pane (REX_BLOCK is set) and a result reads better rendered than as terminal text — a long table, a Markdown document, a report from html-report, an image — or when the user asks to preview a page or document. Do not use for git/code diffs (use rex-diff), short answers, or outside Rex; answer in chat instead.
 ---
 
 # rex-show

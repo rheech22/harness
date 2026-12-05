@@ -29,6 +29,7 @@
       "delegate",
       "fork",
       "rex-tabs",
+      "rex-diff",
       "ast-grep",
       "ast-grep-outline",
       "find-skills",
@@ -106,6 +107,9 @@
     },
     "web-accessibility": {
       "from": "dist/skills/web-accessibility"
+    },
+    "rex-diff": {
+      "from": "dist/skills/rex-diff"
     },
     "excalibridge": {
       "from": "src/packages/excalibridge",
@@ -192,6 +196,7 @@
     "rex": {
       "requiredBy": [
         "rex-show",
+        "rex-diff",
         "delegate",
         "fork",
         "agent-usage",
@@ -265,6 +270,13 @@
       ],
       "install": "brew install agent-desktop",
       "check": "agent-desktop version"
+    },
+    "hunk": {
+      "requiredBy": [
+        "rex-diff"
+      ],
+      "install": "brew install hunk",
+      "check": "hunk --version"
     },
     "agent-usage": {
       "requiredBy": [

@@ -1,0 +1,6 @@
+{
+  "name": "rex-diff",
+  "description": "Use when running inside a Rex pane (REX_BLOCK is set) and the user asks to view a diff, commit, branch changes, or recent turn changes in Hunk, optionally with inline explanation comments (\"방금 바뀐 거 보여줘\", \"방금 턴에 바꾼 거 코드만 보여줘\", \"설명도 같이 코멘트 달아서 보여줘\", \"이번 커밋 보여줘\", \"이 브랜치 diff 다 보여줘\", \"문서·json 빼고 코드만\", \"hunk로 열어 줘\"). Opens Hunk in a new Best Fit Rex split pane with optional business-logic-only (--code-only), custom exclude filters, and inline review notes (--notes-stdin). Do not use outside Rex, for non-diff Markdown/HTML previews (use rex-show), or for code review analysis (use code-review).",
+  "reads": ["docs/common/rex-diff.md"],
+  "scripts": ["skills/rex-diff/scripts/open-hunk.mjs"]
+}
