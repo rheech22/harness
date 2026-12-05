@@ -7,8 +7,10 @@ import json
 import math
 import os
 import random
+import secrets
 import string
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -67,6 +69,25 @@ def rel_path(root: Path, file: str | Path) -> str:
 # --------------------------------------------------------------------------- config
 
 
+def _atomic_write_json(path: Path, data: Any, *, mode: int | None = None) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(payload)
+        if mode is not None:
+            os.chmod(tmp_path, mode)
+        os.replace(tmp_path, path)
+    except Exception:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
 @dataclass
 class ProjectConfig:
     root: Path
@@ -93,10 +114,11 @@ class ProjectConfig:
         return cfg
 
     def save(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"root": str(self.root), "port": self.port, "notify": self.notify,
-                                         "labels": self.labels}, ensure_ascii=False, indent=2) + "\n")
-        os.chmod(self.path, 0o600)  # notify entries may hold webhook URLs
+        _atomic_write_json(
+            self.path,
+            {"root": str(self.root), "port": self.port, "notify": self.notify, "labels": self.labels},
+            mode=0o600,  # notify entries may hold webhook URLs
+        )
 
 
 def seen_path(root: Path, rel: str) -> Path:
@@ -109,6 +131,60 @@ def inbox_path() -> Path:
 
 def run_path(root: Path) -> Path:
     return HOME / "run" / f"{slug_for(root)}.json"
+
+
+def bindings_path(root: Path) -> Path:
+    return HOME / "bindings" / f"{slug_for(root)}.json"
+
+
+def _load_bindings(root: Path) -> dict[str, dict[str, Any]]:
+    p = bindings_path(root)
+    if not p.exists():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def register_rex_binding(root: Path, rel: str, block: str, server: str = "", *, max_entries: int = 64) -> str:
+    """Register (or reuse) an opaque token authorizing a viewer tab to wake one Rex pane."""
+    entries = _load_bindings(root)
+    for token, info in entries.items():
+        if (
+            isinstance(info, dict)
+            and info.get("file") == rel
+            and info.get("block") == block
+            and info.get("server", "") == server
+        ):
+            info["ts"] = time.time()
+            _atomic_write_json(bindings_path(root), entries, mode=0o600)
+            return token
+    token = secrets.token_urlsafe(16)
+    entries[token] = {"file": rel, "block": block, "server": server, "ts": time.time()}
+    if len(entries) > max_entries:
+        ordered = sorted(entries.items(), key=lambda kv: float((kv[1] or {}).get("ts", 0)))
+        entries = dict(ordered[-max_entries:])
+    _atomic_write_json(bindings_path(root), entries, mode=0o600)
+    return token
+
+
+def resolve_rex_binding(root: Path, token: str, rel: str) -> dict[str, str] | None:
+    """Resolve a previously issued Rex binding token for `rel` under `root`."""
+    if not token:
+        return None
+    info = _load_bindings(root).get(token)
+    if not isinstance(info, dict) or info.get("file") != rel:
+        return None
+    block = str(info.get("block") or "").strip()
+    if not block:
+        return None
+    out = {"block": block}
+    server = str(info.get("server") or "").strip()
+    if server:
+        out["server"] = server
+    return out
 
 
 # --------------------------------------------------------------------------- scenes

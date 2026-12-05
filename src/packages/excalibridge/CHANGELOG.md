@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [SemVer](https://semver.org).
 
+## [0.8.0] - 2026-12-05
+
+### Added
+- Native `rex` wake-up adapter (`excalibridge notify add rex`) that sends prompts via stdin to
+  `rex send -b <block>` followed by `rex send-key -b <block> enter`.
+- Rex `terminal-browser` integration in `excalibridge open`: inside a Rex pane (`REX_BLOCK` set),
+  the viewer opens in a `terminal-browser` split pane beside the agent (reusing an existing browser
+  pane in the same tab unless `--new-pane` is passed; `--system-browser` forces the OS browser).
+- Per-pane URL binding (`rex_token` query parameter backed by local project binding tokens):
+  canvases opened from a Rex pane wake the exact pane that opened them without overwriting other
+  panes in the same project, falling back to configured `notify` adapters when opened without a
+  valid binding token.
+
+### Changed
+- The local server now reloads project config on each `send` and `changes` request, so adapter and
+  label updates apply without restarting the daemon.
+
 ## [0.7.1] - 2026-11-14
 
 ### Changed

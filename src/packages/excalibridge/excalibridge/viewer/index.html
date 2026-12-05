@@ -36,6 +36,7 @@ import { localEmbedURL } from "/_excalibridge/embeddable.mjs";
 const API = "/_excalibridge/";
 const params = new URLSearchParams(location.search);
 const file = (params.get("file") || "").replace(/^\/+/, "");
+const rexToken = (params.get("rex_token") || "").trim();
 const showError = (msg) => { const el = document.getElementById("xb-error"); el.style.display = "flex"; el.textContent = msg; };
 if (!file) showError("Open this viewer with ?file=<path/to/file.excalidraw> relative to the project root.");
 
@@ -134,7 +135,8 @@ window.sendScene = async (note = "", { force = false } = {}) => {
     try { changes = (await (await fetch(q("changes"))).json()).count || 0; } catch {}
     if (!force && changes === 0 && !note) { pinStatus("Nothing new for the agent. Shift+click to send anyway."); return { ok: false, skipped: "nochange" }; }
     const scene = JSON.parse(serializeAsJSON(api.getSceneElements(), api.getAppState(), api.getFiles(), "local"));
-    const r = await fetch(q("send"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scene, note, changes }) });
+    const payload = { scene, note, changes, ...(rexToken ? { rex_token: rexToken } : {}) };
+    const r = await fetch(q("send"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const out = await r.json();
     if (out.ok) {
       savedSnapshot = snap(api.getSceneElements()); await refreshMtime(); cooldownUntil = Date.now() + 8000; serverPending = 0; renderSendState();

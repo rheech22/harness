@@ -6,13 +6,15 @@ changed, answers in blue on the canvas, and marks it seen. Canvases are `.excali
 your repository, so decisions stay versioned.
 
 Works with any agent that can run a shell command (Claude Code, Codex, …). Wake-up adapters
-exist for [T3 Code](https://t3.chat) webhooks, [herdr](https://herdr.dev) agent panes, and any
-custom command; without one, the send event lands in `~/.excalibridge/inbox.ndjson`.
+exist for [Rex](https://www.superlogical.com/rex) terminal panes, [T3 Code](https://t3.chat)
+webhooks, [herdr](https://herdr.dev) agent panes, and any custom command; without one, the send
+event lands in `~/.excalibridge/inbox.ndjson`. Inside Rex, `excalibridge open` opens the viewer in
+a `terminal-browser` pane beside your session and binds Send back to that pane automatically.
 
 ## Install
 
 ```bash
-uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.7.1#subdirectory=dist/packages/excalibridge'
+uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.8.0#subdirectory=dist/packages/excalibridge'
 ```
 
 The package is distributed from a versioned snapshot in the harness repository.
@@ -62,6 +64,7 @@ See [the runnable HTML embed example](examples/html-embed/README.md).
 ## Wake the agent
 
 ```bash
+excalibridge notify add rex                           # Rex pane (defaults to current $REX_BLOCK)
 excalibridge notify add t3 --url <webhook url>        # T3 Code scheduled task (webhook)
 excalibridge notify add herdr --target <agent>        # herdr agent pane
 excalibridge notify add command --run './wake.sh'     # anything else

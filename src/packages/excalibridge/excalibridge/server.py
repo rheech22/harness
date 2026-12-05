@@ -24,8 +24,45 @@ VIEWER = Path(__file__).parent / "viewer" / "index.html"
 PREFIX = "/_excalibridge/"
 
 
+def _effective_notify(notify_configs: list[dict], rex_block: str = "", rex_server: str = "") -> list[dict]:
+    if not rex_block:
+        return list(notify_configs)
+    out: list[dict] = []
+    bound_added = False
+    for entry in notify_configs:
+        if entry.get("type") == "rex":
+            if bound_added:
+                continue
+            merged = {k: v for k, v in entry.items() if k not in ("block", "server")}
+            merged["type"] = "rex"
+            merged["block"] = rex_block
+            if rex_server:
+                merged["server"] = rex_server
+            out.append(merged)
+            bound_added = True
+        else:
+            out.append(entry)
+    if not bound_added:
+        entry = {"type": "rex", "block": rex_block}
+        if rex_server:
+            entry["server"] = rex_server
+        out.append(entry)
+    return out
+
+
 def make_handler(cfg: core.ProjectConfig):
     root = cfg.root
+    saw_config_file = [cfg.path.exists()]
+
+    def live_config() -> core.ProjectConfig:
+        if cfg.path.exists():
+            saw_config_file[0] = True
+            try:
+                return core.ProjectConfig.load(root)
+            except (OSError, json.JSONDecodeError, ValueError) as e:
+                print(f"excalibridge: failed to reload config {cfg.path}: {e}", file=sys.stderr, flush=True)
+                return cfg
+        return core.ProjectConfig(root=root.resolve()) if saw_config_file[0] else cfg
 
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -95,7 +132,7 @@ def make_handler(cfg: core.ProjectConfig):
             if op == "mtime":
                 return self._json({"mtime": os.stat(root / rel).st_mtime})
             if op == "changes":
-                return self._json(core.changes_since_seen(root, rel, cfg.labels))
+                return self._json(core.changes_since_seen(root, rel, live_config().labels))
             return self._json({"ok": False, "error": "unknown op"}, 404)
 
         def do_POST(self):
@@ -117,7 +154,16 @@ def make_handler(cfg: core.ProjectConfig):
                 if body.get("scene"):
                     core.write_scene(root / rel, body["scene"])
                 event = core.make_event(root, rel, body.get("note", ""), int(body.get("changes", 0)))
-                results = dispatch(event, cfg.notify)
+                rex_token = body.get("rex_token") if isinstance(body.get("rex_token"), str) else ""
+                binding = core.resolve_rex_binding(root, rex_token.strip(), rel)
+                rex_block = binding["block"] if binding else ""
+                rex_server = binding.get("server", "") if binding else ""
+                if rex_block:
+                    event["rex_block"] = rex_block
+                    if rex_server:
+                        event["rex_server"] = rex_server
+                live_cfg = live_config()
+                results = dispatch(event, _effective_notify(live_cfg.notify, rex_block, rex_server))
                 return self._json({"ok": True, "file": rel, "results": results})
             return self._json({"ok": False, "error": "unknown op"}, 404)
 

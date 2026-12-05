@@ -10,8 +10,9 @@ import importlib
 import sys
 from typing import Any
 
-BUILTIN = {"inbox": "excalibridge.adapters.inbox", "t3": "excalibridge.adapters.t3",
-           "herdr": "excalibridge.adapters.herdr", "command": "excalibridge.adapters.command"}
+BUILTIN = {"inbox": "excalibridge.adapters.inbox", "rex": "excalibridge.adapters.rex",
+           "t3": "excalibridge.adapters.t3", "herdr": "excalibridge.adapters.herdr",
+           "command": "excalibridge.adapters.command"}
 
 
 def load(kind: str):

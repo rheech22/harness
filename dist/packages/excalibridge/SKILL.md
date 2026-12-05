@@ -12,7 +12,7 @@ Files live in the repository as `*.excalidraw`, so decisions stay versioned.
 ## Setup (once per machine)
 
 ```bash
-uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.7.1#subdirectory=dist/packages/excalibridge'
+uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.8.0#subdirectory=dist/packages/excalibridge'
 ```
 
 Per project, nothing is required. `excalibridge open <file>` starts a local server for the
@@ -21,7 +21,10 @@ project root (the git top-level) and opens the viewer. Wake-up adapters are opti
 ## Loop
 
 1. **Open a canvas**: `excalibridge open docs/diagrams/<topic>.excalidraw` (creates it if missing).
-   Share the printed URL with the user if their browser did not open.
+   Inside a Rex pane (`REX_BLOCK` set) with `terminal-browser` installed, this opens the viewer in a
+   `terminal-browser` split pane beside you and binds the viewer URL to your pane so Send wakes you
+   directly. Pass `--new-pane` to force a separate browser pane, `--system-browser` to use the OS
+   browser, or share the printed URL if the browser did not open.
 2. **When woken** (a send event, or the user says "look at the canvas"):
    `excalibridge changes <file>` lists `added`, `modified`, `removed` elements since you last
    marked the file seen. Read only those; the user may have edited anywhere on the canvas.
@@ -73,6 +76,11 @@ without coordinates collapse to the origin.
 
 The send button always appends to `~/.excalibridge/inbox.ndjson`. Add adapters to wake a host:
 
+- **Rex**: canvases opened with `excalibridge open` inside a Rex pane automatically bind the viewer
+  URL to that pane with a per-file `rex_token` and wake that exact pane on Send (even with multiple
+  agent panes on the same project). To register a default fallback target for bookmarks or
+  `excalibridge send`, run `excalibridge notify add rex` (uses `$REX_BLOCK` by default, or
+  `--block <id>`).
 - **T3 Code**: create a scheduled task with schedule `{type: "webhook"}` bound to your thread and
   prompt `{{body.message}}`; then `excalibridge notify add t3 --url <webhookUrl>`. Needs T3 Connect.
 - **herdr**: `excalibridge notify add herdr --target <agent name or id>`; the message is submitted
@@ -82,8 +90,8 @@ The send button always appends to `~/.excalibridge/inbox.ndjson`. Add adapters t
 - **Nothing configured**: watch the inbox (`tail -F ~/.excalibridge/inbox.ndjson`) or ask the user
   to say "look at the canvas".
 
-Restart the server after changing adapters: `excalibridge stop && excalibridge serve`.
-Test with `excalibridge notify test`.
+Adapter and label changes apply immediately without restarting the server.
+Test configured adapters with `excalibridge notify test`.
 
 ## Limits
 

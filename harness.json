@@ -161,7 +161,7 @@
       "requiredBy": [
         "excalibridge"
       ],
-      "install": "uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.7.1#subdirectory=dist/packages/excalibridge'",
+      "install": "uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibridge-v0.8.0#subdirectory=dist/packages/excalibridge'",
       "check": "excalibridge --version"
     },
     "ast-grep": {

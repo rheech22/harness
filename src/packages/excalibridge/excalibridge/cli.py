@@ -12,6 +12,7 @@ import time
 import urllib.request
 import webbrowser
 from pathlib import Path
+from urllib.parse import quote
 
 from excalibridge import __version__, core
 
@@ -53,6 +54,45 @@ def _start_daemon(cfg: core.ProjectConfig) -> None:
     raise SystemExit(f"server did not come up; see {log}")
 
 
+def _stop_daemon(cfg: core.ProjectConfig) -> int | None:
+    rp = core.run_path(cfg.root)
+    if not rp.exists():
+        return None
+    info = json.loads(rp.read_text())
+    pid = int(info["pid"])
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pid = None
+    rp.unlink(missing_ok=True)
+    if pid is not None:
+        for _ in range(30):
+            if _server_alive(cfg) is None:
+                break
+            time.sleep(0.1)
+    return pid
+
+
+def _ensure_daemon(cfg: core.ProjectConfig) -> bool:
+    """Start the daemon if missing, or restart it if running an older version. Returns True if newly started."""
+    alive = _server_alive(cfg)
+    if alive and alive.get("ok"):
+        if alive.get("version") == __version__:
+            return False
+        _stop_daemon(cfg)
+        if _server_alive(cfg) is not None:
+            raise SystemExit(
+                f"excalibridge {alive.get('version')} is still serving port {cfg.port}; stop it before running {__version__}."
+            )
+    elif alive and alive.get("other"):
+        raise SystemExit(
+            f"port {cfg.port} is serving another root: {alive['other'].get('root')}. "
+            f"Use `excalibridge config --port <n>`."
+        )
+    _start_daemon(cfg)
+    return True
+
+
 def cmd_serve(args):
     cfg = _cfg(args)
     if args.port:
@@ -60,13 +100,8 @@ def cmd_serve(args):
     if args.foreground:
         from excalibridge.server import serve
         return serve(cfg)
-    alive = _server_alive(cfg)
-    if alive and alive.get("ok"):
+    if not _ensure_daemon(cfg):
         return print(f"already running on http://127.0.0.1:{cfg.port} for {cfg.root}")
-    if alive and alive.get("other"):
-        raise SystemExit(f"port {cfg.port} is serving another root: {alive['other'].get('root')}. "
-                         f"Use `excalibridge config --port <n>`.")
-    _start_daemon(cfg)
     print(f"serving {cfg.root} on http://127.0.0.1:{cfg.port}")
 
 
@@ -75,13 +110,8 @@ def cmd_stop(args):
     rp = core.run_path(cfg.root)
     if not rp.exists():
         return print("not running")
-    info = json.loads(rp.read_text())
-    try:
-        os.kill(info["pid"], signal.SIGTERM)
-        print(f"stopped pid {info['pid']}")
-    except ProcessLookupError:
-        print("process already gone")
-    rp.unlink()
+    pid = _stop_daemon(cfg)
+    print(f"stopped pid {pid}" if pid is not None else "process already gone")
 
 
 def cmd_status(args):
@@ -104,20 +134,33 @@ def cmd_new(args):
     print(rel)
 
 
+def _viewer_url(port: int, rel: str, rex_token: str = "") -> str:
+    url = f"http://127.0.0.1:{port}/_excalibridge/viewer?file={quote(rel, safe='/')}"
+    if rex_token:
+        url += f"&rex_token={quote(rex_token, safe='')}"
+    return url
+
+
 def cmd_open(args):
     cfg = _cfg(args)
     rel = core.rel_path(cfg.root, args.file)
     if not (cfg.root / rel).exists():
         core.write_scene(cfg.root / rel, core.empty_scene())
         core.mark_seen(cfg.root, rel)
-    alive = _server_alive(cfg)
-    if not (alive and alive.get("ok")):
-        if alive and alive.get("other"):
-            raise SystemExit(f"port {cfg.port} is serving another root; set a different port with `excalibridge config --port`.")
-        _start_daemon(cfg)
-    url = f"http://127.0.0.1:{cfg.port}/_excalibridge/viewer?file={rel}"
+    _ensure_daemon(cfg)
+    rex_block = os.environ.get("REX_BLOCK", "").strip()
+    rex_server = os.environ.get("REX_SERVER", "").strip()
+    rex_token = core.register_rex_binding(cfg.root, rel, rex_block, rex_server) if rex_block else ""
+    url = _viewer_url(cfg.port, rel, rex_token=rex_token)
     print(url)
     if not args.no_browser:
+        from excalibridge import rex_pane
+        if not args.system_browser and rex_pane.can_open_in_rex():
+            try:
+                rex_pane.open_url(url, new_pane=args.new_pane)
+                return
+            except rex_pane.RexPaneError as err:
+                print(f"excalibridge: terminal-browser failed ({err}); falling back to system browser", file=sys.stderr)
         webbrowser.open(url)
 
 
@@ -209,7 +252,26 @@ def cmd_notify(args):
         return print(f"removed {before - len(cfg.notify)}")
     if args.action == "add":
         entry = {"type": args.kind}
-        if args.kind == "t3":
+        if args.kind == "rex":
+            from excalibridge.adapters.rex import detect_target
+            detected = detect_target()
+            block = (args.block or detected.get("block") or "").strip()
+            if not block:
+                raise SystemExit("--block is required for rex outside a Rex pane (REX_BLOCK is unset)")
+            entry["block"] = block
+            server = (args.server or detected.get("server") or "").strip()
+            if server:
+                entry["server"] = server
+            if args.enter_delay_ms is not None:
+                entry["enter_delay_ms"] = args.enter_delay_ms
+            had_rex = any(n.get("type") == "rex" for n in cfg.notify)
+            cfg.notify = [n for n in cfg.notify if n.get("type") != "rex"]
+            cfg.notify.append(entry)
+            cfg.save()
+            verb = "updated" if had_rex else "added"
+            print(f"{verb} rex ({block})")
+            return
+        elif args.kind == "t3":
             if not args.url:
                 raise SystemExit("--url is required for t3")
             entry["url"] = args.url
@@ -226,7 +288,7 @@ def cmd_notify(args):
             raise SystemExit(f"unknown adapter {args.kind}")
         cfg.notify.append(entry)
         cfg.save()
-        print(f"added {args.kind}; restart the server to apply: excalibridge stop && excalibridge serve")
+        print(f"added {args.kind}")
     if args.action == "test":
         from excalibridge.adapters import dispatch
         ev = core.make_event(cfg.root, args.file or "test.excalidraw", "adapter test", 0)
@@ -243,7 +305,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("open", help="start the server if needed and open a canvas in the browser")
-    s.add_argument("file"); s.add_argument("--no-browser", action="store_true"); s.set_defaults(fn=cmd_open)
+    s.add_argument("file")
+    s.add_argument("--no-browser", action="store_true", help="print the URL without opening a browser")
+    s.add_argument("--system-browser", action="store_true", help="open in the OS default browser even inside Rex")
+    s.add_argument("--new-pane", action="store_true", help="open a new terminal-browser pane in Rex instead of reusing one")
+    s.set_defaults(fn=cmd_open)
 
     s = sub.add_parser("embed", help="append an interactive project HTML page to a canvas")
     s.add_argument("file"); s.add_argument("html", help="existing project HTML path (not HTML source)")
@@ -300,7 +366,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("notify", help="manage wake-up adapters")
     s.add_argument("action", choices=["list", "add", "remove", "test"])
-    s.add_argument("kind", nargs="?", help="t3 | herdr | command (for add)")
+    s.add_argument("kind", nargs="?", help="rex | t3 | herdr | command (for add)")
+    s.add_argument("--block", help="Rex block id or label (default: current $REX_BLOCK)")
+    s.add_argument("--server", help="Rex server address or label (default: current $REX_SERVER)")
+    s.add_argument("--enter-delay-ms", type=int, help="delay between rex send and Enter key in ms (default: 150)")
     s.add_argument("--url"); s.add_argument("--target"); s.add_argument("--wait", action="store_true")
     s.add_argument("--run"); s.add_argument("--file")
     s.set_defaults(fn=cmd_notify)
