@@ -45,9 +45,9 @@ end
 local function setup_highlights()
   local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
   local info = vim.api.nvim_get_hl(0, { name = "DiagnosticInfo", link = false })
+  local hint = vim.api.nvim_get_hl(0, { name = "DiagnosticHint", link = false })
   local warn = vim.api.nvim_get_hl(0, { name = "DiagnosticWarn", link = false })
   local title = vim.api.nvim_get_hl(0, { name = "Title", link = false })
-  local special = vim.api.nvim_get_hl(0, { name = "Special", link = false })
   local comment = vim.api.nvim_get_hl(0, { name = "Comment", link = false })
 
   local card_bg = (normal.bg and info.fg) and blend_hex(normal.bg, info.fg, 0.08) or nil
@@ -63,13 +63,14 @@ local function setup_highlights()
   if card_bg then
     vim.api.nvim_set_hl(0, "RexTourBorder", { fg = info.fg, bg = card_bg, default = true })
     vim.api.nvim_set_hl(0, "RexTourHeader", { fg = warn.fg or title.fg or info.fg, bg = card_bg, bold = true, default = true })
-    local body_fg = special.fg or (normal.fg and info.fg and blend_hex(normal.fg, info.fg, 0.35)) or normal.fg
+    local tint = hint.fg or info.fg
+    local body_fg = (tint and normal.fg and blend_hex(tint, normal.fg, 0.30)) or tint or normal.fg
     vim.api.nvim_set_hl(0, "RexTourBody", { fg = body_fg, bg = card_bg, default = true })
     vim.api.nvim_set_hl(0, "RexTourHint", { fg = comment.fg or info.fg, bg = card_bg, italic = true, default = true })
   else
     vim.api.nvim_set_hl(0, "RexTourBorder", { link = "DiagnosticInfo", default = true })
     vim.api.nvim_set_hl(0, "RexTourHeader", { link = "DiagnosticWarn", default = true })
-    vim.api.nvim_set_hl(0, "RexTourBody", { link = "Special", default = true })
+    vim.api.nvim_set_hl(0, "RexTourBody", { link = "DiagnosticHint", default = true })
     vim.api.nvim_set_hl(0, "RexTourHint", { link = "Comment", default = true })
   end
 end
@@ -226,7 +227,6 @@ local function build_callout(badge, title, note)
         { "  │", "RexTourBorder" },
       })
     end
-    table.insert(lines, blank_row)
   end
 
   table.insert(lines, {
@@ -298,6 +298,7 @@ local function render_spot(spot, badge)
   vim.api.nvim_win_set_cursor(0, { s_line, 0 })
   pcall(vim.cmd, "normal! zvzz")
   update_winbar(badge, spot.title)
+  vim.cmd("redraw")
   return true
 end
 
