@@ -8,6 +8,8 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from importlib import resources
 from pathlib import Path
 
@@ -15,20 +17,34 @@ from . import __version__, collect
 
 PANE_LABEL = "agent-usage"
 FLOAT_BOUNDS = [0.05, 0.05, 0.9, 0.9]
+DATA_TAG = '<script id="data" type="application/json">'
+LIVE_PREFIX = ".agent-usage-live-"
 
 
-def render(data: dict) -> str:
-    template = resources.files("agent_usage").joinpath("page.html").read_text(encoding="utf-8")
+def _payload(data: dict | None) -> str:
     # Keep the JSON from closing its <script> element.
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return template.replace("__DATA__", payload)
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def render(data: dict | None, *, live: bool = False) -> str:
+    template = resources.files("agent_usage").joinpath("page.html").read_text(encoding="utf-8")
+    return template.replace("__LIVE__", str(live).lower(), 1).replace("__DATA__", _payload(data), 1)
+
+
+def _write_text(path: Path, text: str) -> None:
+    file = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+    tmp = Path(file.name)
+    try:
+        with file:
+            file.write(text)
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def write_page(data: dict, out: Path) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_suffix(".tmp")
-    tmp.write_text(render(data), encoding="utf-8")
-    tmp.replace(out)
+    _write_text(out, render(data))
     return out
 
 
@@ -37,29 +53,69 @@ REX_CANDIDATES = (
 )
 
 
-def _write_ready(page: Path) -> None:
-    ready = page.with_name("ready.js")
-    tmp = ready.with_suffix(".tmp")
-    tmp.write_text(f"location.replace({json.dumps(page.name)} + '?' + Date.now());\n", encoding="utf-8")
-    tmp.replace(ready)
+def _cached_data(page: Path) -> dict | None:
+    try:
+        _, tag, body = page.read_text(encoding="utf-8").partition(DATA_TAG)
+        if tag:
+            data = json.loads(body.partition("</script>")[0])
+            if isinstance(data, dict) and isinstance(data.get("generated_at"), (int, float)):
+                required = ("columns", "daily", "hourly", "sessions", "limits", "errors", "unpriced_models")
+                if all(isinstance(data.get(key), list) for key in required):
+                    return data
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _build_ready(args: argparse.Namespace) -> int:
+    import fcntl
+
+    ready = args.live_dir / "refresh.js"
+    try:
+        data = collect.build(fetch_prices=not args.no_fetch, with_limits=not args.no_limits)
+        # Separate panes can finish out of order. Publish only a newer snapshot to the shared cache.
+        with args.out.with_name(f"{args.out.name}.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            cached = _cached_data(args.out)
+            if cached is None or data["generated_at"] >= cached["generated_at"]:
+                write_page(data, args.out)
+        _write_text(ready, f"window.agentUsageRefresh({_payload(data)});\n")
+    except Exception:
+        _write_text(ready, "window.agentUsageRefresh(null);\n")
+        raise
+    return 0
 
 
 def open_with_loading(args: argparse.Namespace) -> int:
-    """Show a spinner at once, build the dashboard in a detached process, and let the spinner page follow it."""
+    """Open the last complete dashboard while a detached process collects fresh data."""
     browser = shutil.which("terminal-browser")
     if not browser:
         print("agent-usage: terminal-browser is not installed; run `agent-usage` and open the printed page", file=sys.stderr)
         return 1
-    out: Path = args.out
+    out = args.out.resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.with_name("ready.js").unlink(missing_ok=True)
-    loading = out.with_name("loading.html")
-    loading.write_text(resources.files("agent_usage").joinpath("loading.html").read_text(encoding="utf-8"), encoding="utf-8")
-    exe = shutil.which("agent-usage") or str(Path(sys.argv[0]).resolve())
-    command = [exe, "_build-ready", "--out", str(out)] + (["--no-fetch"] if args.no_fetch else []) + (["--no-limits"] if args.no_limits else [])
+    cutoff = time.time() - 86400
+    for previous in out.parent.glob(f"{LIVE_PREFIX}*"):
+        try:
+            if not previous.is_symlink() and previous.is_dir() and previous.stat().st_mtime < cutoff:
+                shutil.rmtree(previous, ignore_errors=True)
+        except FileNotFoundError:
+            continue
+    live_dir = Path(tempfile.mkdtemp(prefix=LIVE_PREFIX, dir=out.parent))
+    cached = _cached_data(out)
+    if cached is not None and args.no_limits:
+        cached.update(limits=[], plans={}, reset_credits=[], reset_credit_sources=[])
+    dashboard = live_dir / "dashboard.html"
+    _write_text(dashboard, render(cached, live=True))
+    _write_text(live_dir / "refresh.js", "")
+    command = [sys.executable, "-m", "agent_usage.cli", "_build-ready", "--out", str(out), "--live-dir", str(live_dir)]
+    if args.no_fetch:
+        command.append("--no-fetch")
+    if args.no_limits:
+        command.append("--no-limits")
     # A new session keeps the build alive after this process becomes the browser.
     subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    os.execv(browser, [browser, "open", str(loading)])
+    os.execv(browser, [browser, "open", str(dashboard)])
     return 0
 
 
@@ -116,6 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-fetch", action="store_true", help="use the cached price table without refreshing it")
     parser.add_argument("--no-limits", action="store_true", help="skip subscription limits (no agy call)")
     parser.add_argument("--block", help="float: the Rex pane whose window gets the dashboard (default: REX_BLOCK)")
+    parser.add_argument("--live-dir", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
     if args.command == "float":
@@ -129,11 +186,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "open":
         return open_with_loading(args)
 
-    data = collect.build(fetch_prices=not args.no_fetch, with_limits=not args.no_limits)
     if args.command == "_build-ready":
-        page = write_page(data, args.out)
-        _write_ready(page)
-        return 0
+        if args.live_dir is None:
+            parser.error("_build-ready requires --live-dir")
+        return _build_ready(args)
+    data = collect.build(fetch_prices=not args.no_fetch, with_limits=not args.no_limits)
     if args.command == "json":
         json.dump(data, sys.stdout, ensure_ascii=False)
         print()

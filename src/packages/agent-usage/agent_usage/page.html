@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-live="__LIVE__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,6 +41,13 @@ header { display: flex; align-items: center; gap: 20px; margin-bottom: 40px; }
 .crumb { display: flex; align-items: baseline; gap: 10px; }
 .crumb h1 { font-size: 14px; font-weight: 600; margin: 0; letter-spacing: -0.005em; }
 .crumb .sep { color: var(--text-tertiary); }
+.refresh-slot { display: inline-flex; width: 12px; justify-content: center; align-self: center; }
+.refresh-spinner {
+  width: 11px; height: 11px; border: 1.5px solid var(--surface-3); border-top-color: var(--text-secondary);
+  border-radius: 50%; animation: refresh-spin .8s linear infinite;
+}
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .spacer { flex: 1; }
 .tabs { display: inline-flex; gap: 2px; }
 .tabs button {
@@ -139,24 +146,33 @@ footer { margin-top: 56px; font-size: 11.5px; color: var(--text-tertiary); }
   .limit-row { grid-template-columns: 1fr; gap: 20px; }
   .windows { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .refresh-spinner { animation: none; border-color: var(--text-secondary); border-inline-end-color: transparent; }
+}
 </style>
 </head>
 <body>
 <div class="viz-root"><div class="wrap">
   <header>
-    <div class="crumb"><h1>Usage</h1><span class="sep">/</span><span class="muted">This Mac</span><span class="faint" id="generated"></span></div>
+    <div class="crumb">
+      <h1>Usage</h1><span class="sep">/</span><span class="muted">This Mac</span>
+      <time class="faint num" id="generated" hidden></time>
+      <span class="refresh-slot" aria-hidden="true"><span class="refresh-spinner" id="refresh-spinner" hidden></span></span>
+      <span class="faint" id="refresh-status" role="status"></span>
+    </div>
     <span class="spacer"></span>
     <div class="tabs" id="ranges" role="group" aria-label="Range">
       <button data-range="1" title="1">Past 24h</button><button data-range="7" title="2">7 days</button><button data-range="30" title="3">30 days</button><button data-range="90" title="4">90 days</button>
     </div>
     <span class="divider" id="range-divider" aria-hidden="true"></span>
-    <div class="tabs" role="group" aria-label="View">
+    <div class="tabs" id="views" role="group" aria-label="View">
       <button data-view="limits" title="L">Limits</button><button data-view="tokens" title="T">Tokens</button><button data-view="cost" title="C">Cost</button>
     </div>
   </header>
 
-  <main id="usage">
+  <p id="loading" class="muted" hidden></p>
+  <main id="usage" hidden>
     <div class="overview">
       <div>
         <div class="hero num" id="hero"></div>
@@ -194,7 +210,8 @@ footer { margin-top: 56px; font-size: 11.5px; color: var(--text-tertiary); }
 
 <script id="data" type="application/json">__DATA__</script>
 <script>
-const DATA = JSON.parse(document.getElementById("data").textContent);
+let DATA = null;
+let C = {};
 // Legend order. Lines are told apart by adjacent pairs in this order; Fable's violet sits beside Claude's orange.
 const SERIES = [
   { id: "fable", name: "Claude Fable" },
@@ -207,10 +224,6 @@ const GROUPS = [
   { id: "codex", name: "Codex" },
   { id: "antigravity", name: "Antigravity" },
 ];
-const C = Object.fromEntries(DATA.columns.map((c, i) => [c, i]));
-for (const rows of [DATA.daily, DATA.hourly]) {
-  for (const r of rows) if (r[C.provider] === "claude" && /fable/i.test(r[C.model])) r[C.provider] = "fable";
-}
 const state = { view: "limits", range: 7, hidden: new Set() };
 const color = (id) => `var(--${id})`;
 const nameOf = (id) => SERIES.find((s) => s.id === id)?.name ?? id;
@@ -246,6 +259,7 @@ function window_() {
 }
 
 function render() {
+  if (!DATA) return;
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));
   document.querySelectorAll("[data-range]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.range) === state.range)));
   const limits = state.view === "limits";
@@ -472,14 +486,79 @@ addEventListener("keydown", (e) => {
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => state.view !== "limits" && render(), 80); });
 
-const gen = new Date(DATA.generated_at);
-document.getElementById("generated").textContent = `as of ${String(gen.getHours()).padStart(2, "0")}:${String(gen.getMinutes()).padStart(2, "0")}`;
-const notes = [];
-if (DATA.unpriced_models.length) notes.push(`Unpriced models: ${DATA.unpriced_models.join(", ")}`);
-if (DATA.errors.length) notes.push(`${DATA.errors.length} files could not be read`);
-notes.push("Claude Code deletes conversations after 30 days, so older Claude usage may be missing");
-document.getElementById("notes").textContent = notes.join(" · ");
-render();
+function updateData(data) {
+  DATA = data;
+  C = Object.fromEntries(DATA.columns.map((c, i) => [c, i]));
+  for (const rows of [DATA.daily, DATA.hourly]) {
+    for (const row of rows) {
+      if (row[C.provider] === "claude" && /fable/i.test(row[C.model])) row[C.provider] = "fable";
+    }
+  }
+  const generated = document.getElementById("generated");
+  const date = new Date(DATA.generated_at);
+  generated.textContent = `as of ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`;
+  generated.dateTime = date.toISOString();
+  generated.title = date.toLocaleString();
+  generated.hidden = false;
+  const notes = [];
+  if (DATA.unpriced_models.length) notes.push(`Unpriced models: ${DATA.unpriced_models.join(", ")}`);
+  if (DATA.errors.length) notes.push(`${DATA.errors.length} files could not be read`);
+  notes.push("Claude Code deletes conversations after 30 days, so older Claude usage may be missing");
+  document.getElementById("notes").textContent = notes.join(" · ");
+  document.getElementById("loading").hidden = true;
+  for (const id of ["views", "ranges", "range-divider"]) document.getElementById(id).hidden = false;
+  render();
+}
+
+const initial = JSON.parse(document.getElementById("data").textContent);
+if (initial) updateData(initial);
+
+if (document.documentElement.dataset.live === "true") {
+  const status = document.getElementById("refresh-status");
+  const spinner = document.getElementById("refresh-spinner");
+  const loading = document.getElementById("loading");
+  if (!DATA) {
+    for (const id of ["views", "ranges", "range-divider"]) document.getElementById(id).hidden = true;
+    loading.textContent = "Collecting usage…";
+    loading.hidden = false;
+  }
+  spinner.hidden = false;
+  status.classList.add("visually-hidden");
+  status.textContent = "Refreshing usage";
+  let finished = false;
+  const timeout = setTimeout(() => window.agentUsageRefresh(null), 240_000);
+
+  window.agentUsageRefresh = (data) => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timeout);
+    spinner.hidden = true;
+    if (data) {
+      updateData(data);
+      status.textContent = "Usage updated";
+    } else if (DATA) {
+      status.classList.remove("visually-hidden");
+      status.textContent = "Refresh failed";
+    } else {
+      status.textContent = "";
+      loading.setAttribute("role", "status");
+      loading.textContent = "Could not collect usage. Reopen the dashboard to retry.";
+    }
+  };
+
+  function pollRefresh() {
+    if (finished) return;
+    // file:// blocks fetch, but a sibling script can deliver the result.
+    const script = document.createElement("script");
+    script.src = `refresh.js?${Date.now()}`;
+    script.onload = script.onerror = () => {
+      script.remove();
+      if (!finished) setTimeout(pollRefresh, 400);
+    };
+    document.head.appendChild(script);
+  }
+  pollRefresh();
+}
 </script>
 </body>
 </html>

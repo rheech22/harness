@@ -5,7 +5,7 @@ read from their local history and shown as one dashboard page.
 
 ```bash
 agent-usage            # write ~/.cache/agent-usage/dashboard.html and print its path
-agent-usage open       # build, then show the page in this terminal with terminal-browser
+agent-usage open       # show the dashboard in terminal-browser and refresh in the background
 agent-usage float      # inside a Rex pane: toggle the dashboard in a floating pane
 agent-usage json       # print the data the page is built from
 ```
@@ -14,6 +14,10 @@ Options: `--out PATH`, `--no-fetch` (use the cached price table), `--no-limits` 
 
 The page has three views, cost (`C`), tokens (`T`) and limits (`L`), over 24 hours, 7, 30 or 90 days
 (`1`–`4`). Click a provider in the legend to hide or show it.
+
+`open` and `float` show the last collected data while a spinner beside the timestamp indicates
+that a refresh is running. The current view and filters stay selected when the numbers update.
+If collection fails, the last successful data stays visible.
 
 ## Install
 

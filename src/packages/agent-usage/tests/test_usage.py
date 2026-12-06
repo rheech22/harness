@@ -1,8 +1,11 @@
 import json
 import sqlite3
+from argparse import Namespace
 from pathlib import Path
 
-from agent_usage import antigravity, claude, codex, limits, pricing
+import pytest
+
+from agent_usage import antigravity, claude, cli, codex, limits, pricing
 from agent_usage.cli import render
 from agent_usage.records import merge_copies, record
 
@@ -129,6 +132,66 @@ def test_page_embeds_data_without_closing_its_script():
                    "errors": [], "generated_at": 0, "scan_seconds": 0})
     assert "__DATA__" not in page
     assert "</script><b>" not in page
+
+
+@pytest.fixture
+def dashboard_data():
+    return {
+        "generated_at": 1796446800000, "columns": [], "daily": [], "hourly": [],
+        "sessions": [], "limits": [], "errors": [], "unpriced_models": [],
+    }
+
+
+def test_open_serves_the_cached_dashboard_before_the_worker_runs(tmp_path, monkeypatch, dashboard_data):
+    out = tmp_path / "dashboard.html"
+    cli.write_page(dashboard_data, out)
+    commands = []
+    pages = []
+    monkeypatch.setattr(cli.shutil, "which", lambda _: "/test/browser")
+    monkeypatch.setattr(cli.subprocess, "Popen", lambda command, **_: commands.append(command))
+    monkeypatch.setattr(cli.os, "execv", lambda _, args: pages.append(Path(args[-1])))
+    args = Namespace(out=out, no_fetch=False, no_limits=False)
+
+    assert cli.open_with_loading(args) == 0
+    assert cli.open_with_loading(args) == 0
+
+    first, second = pages
+    assert cli._cached_data(first) == dashboard_data
+    assert cli._cached_data(second) == dashboard_data
+    assert first.parent != second.parent
+    assert [command[-4:] for command in commands] == [
+        ["--out", str(out), "--live-dir", str(first.parent)],
+        ["--out", str(out), "--live-dir", str(second.parent)],
+    ]
+
+
+def test_background_worker_keeps_the_newest_cache_and_notifies_on_failure(tmp_path, monkeypatch, dashboard_data):
+    out = tmp_path / "dashboard.html"
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    args = Namespace(out=out, live_dir=first, no_fetch=False, no_limits=False)
+    monkeypatch.setattr(cli.collect, "build", lambda **_: dashboard_data)
+    assert cli._build_ready(args) == 0
+    assert cli._cached_data(out) == dashboard_data
+    script = (first / "refresh.js").read_text()
+    assert json.loads(script.removeprefix("window.agentUsageRefresh(").removesuffix(");\n")) == dashboard_data
+
+    older = dict(dashboard_data, generated_at=1796446799000)
+    args.live_dir = second
+    monkeypatch.setattr(cli.collect, "build", lambda **_: older)
+    assert cli._build_ready(args) == 0
+    assert cli._cached_data(out) == dashboard_data
+
+    def fail(**_):
+        raise OSError("collection unavailable")
+
+    monkeypatch.setattr(cli.collect, "build", fail)
+    with pytest.raises(OSError, match="collection unavailable"):
+        cli._build_ready(args)
+    assert cli._cached_data(out) == dashboard_data
+    assert (second / "refresh.js").read_text() == "window.agentUsageRefresh(null);\n"
 
 
 def test_claude_usage_text_gives_overall_and_fable_weekly_windows():
