@@ -24,6 +24,9 @@ export function runFiles(run) {
     answer: path.join(run, "answer.md"),
     done: path.join(run, "done"),
     meta: path.join(run, "meta.json"),
+    collected: path.join(run, "collected"),
+    cancelled: path.join(run, "cancelled"),
+    retired: path.join(run, "retired"),
   };
 }
 
@@ -45,6 +48,11 @@ function anchorFor(parent) {
   return tabPanes(parent, PANE_PREFIX).at(-1)?.block_id ?? parent;
 }
 
+function registry() {
+  const stateHome = process.env.XDG_STATE_HOME || path.join(os.homedir(), ".local", "state");
+  return path.join(stateHome, "harness", "delegations");
+}
+
 function start(argv) {
   const { values } = parseArgs({
     args: argv,
@@ -54,18 +62,23 @@ function start(argv) {
       cwd: { type: "string", default: process.cwd() },
       model: { type: "string" },
       "dry-run": { type: "boolean", default: false },
+      parent: { type: "string" },
     },
   });
   if (!TARGETS[values.to]) fail(`--to must be one of ${Object.keys(TARGETS).join(", ")}`);
   if (![...READ_ROLES, ...WRITE_ROLES].includes(values.role)) fail(`--role must be one of ${[...READ_ROLES, ...WRITE_ROLES].join(", ")}`);
-  const parent = process.env.REX_BLOCK;
+  const parent = values.parent ?? process.env.REX_BLOCK;
   if (!parent && !values["dry-run"]) fail("REX_BLOCK is not set; this skill runs only inside a Rex pane");
 
   const brief = fs.readFileSync(0, "utf8").trim();
   if (!brief) fail("brief is empty; pass it on stdin");
 
   const cwd = path.resolve(values.cwd);
-  const run = values["dry-run"] ? path.join(os.tmpdir(), "delegate-XXXXXX") : fs.mkdtempSync(path.join(os.tmpdir(), "delegate-"));
+  const root = registry();
+  if (!values["dry-run"]) fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+  const run = values["dry-run"]
+    ? path.join(root, "delegate-XXXXXX")
+    : fs.mkdtempSync(path.join(root, "delegate-"));
   const command = TARGETS[values.to]({ model: values.model, cwd, prompt: initialPrompt({ role: values.role, run }) });
   const label = `${PANE_PREFIX}${values.to}:${values.role}`;
 
@@ -82,8 +95,10 @@ function start(argv) {
   } catch (error) {
     fail(error.message, 1);
   }
-  fs.writeFileSync(files.meta, `${JSON.stringify({ to: values.to, role: values.role, cwd, block }, null, 2)}\n`);
-  console.log(JSON.stringify({ run, block, answer: files.answer }));
+  const pendingMeta = files.meta + ".tmp";
+  fs.writeFileSync(pendingMeta, `${JSON.stringify({ to: values.to, role: values.role, cwd, parent, block }, null, 2)}\n`);
+  fs.renameSync(pendingMeta, files.meta);
+  console.log(JSON.stringify({ id: path.basename(run), run, block, answer: files.answer }));
 }
 
 export function parseDuration(text) {
@@ -92,16 +107,94 @@ export function parseDuration(text) {
   return Number(match[1]) * { s: 1000, m: 60_000, h: 3_600_000 }[match[2]];
 }
 
-function screen(block) {
+function readRun(run) {
+  if (!run) fail("pass a run ID or directory from delegate start");
+  const directory = /^delegate-[a-zA-Z0-9]+$/.test(run) ? path.join(registry(), run) : path.resolve(run);
+  const files = runFiles(directory);
+  const meta = JSON.parse(fs.readFileSync(files.meta, "utf8"));
+  if (!/^block:[a-zA-Z0-9-]+$/.test(meta.block)) throw new Error("invalid Rex block ID in delegation metadata");
+  return { directory, files, meta };
+}
+
+function paneState(block) {
+  let processInfo;
   try {
-    return rex(["capture", "-b", block, "--trim"]);
+    processInfo = JSON.parse(rex(["block", "call", "-b", block, "process"]));
+  } catch (error) {
+    return /block target .* not found/i.test(String(error.stderr))
+      ? "pane_closed"
+      : "rex_unavailable";
+  }
+  if (processInfo.last_exit != null) return "pane_exited";
+  try {
+    const screen = rex(["capture", "-b", block, "--trim", "--unwrap"]);
+    const visibleTail = screen.trimEnd().split("\n").slice(-20).join("\n");
+    return TRUST_PROMPT.test(visibleTail) ? "waiting_for_trust" : "active";
   } catch {
-    return null;
+    return "rex_unavailable";
   }
 }
 
-function tail(text, lines = 30) {
-  return text.trimEnd().split("\n").slice(-lines).join("\n");
+function snapshot(run) {
+  const { files, directory, meta } = run;
+  let state = fs.existsSync(files.cancelled) ? "cancelled" : null;
+  // Recheck completion after asking Rex: the child may finish while that call is in flight.
+  if (state === null && !fs.existsSync(files.done)) state = paneState(meta.block);
+  const done = fs.existsSync(files.done);
+  const hasReport = done && fs.existsSync(files.answer);
+  if (done) state = hasReport ? "completed" : "missing_report";
+  return {
+    id: path.basename(directory),
+    run: directory,
+    ...meta,
+    state,
+    answer: hasReport ? files.answer : null,
+    collected: hasReport && fs.existsSync(files.collected),
+  };
+}
+
+function status(argv) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { parent: { type: "string" } },
+  });
+  if (positionals.length) {
+    console.log(JSON.stringify(snapshot(readRun(positionals[0])), null, 2));
+    return;
+  }
+  const parent = values.parent ?? process.env.REX_BLOCK;
+  if (!parent) fail("pass --parent <Rex block> or a run ID");
+  const root = registry();
+  const records = fs.existsSync(root)
+    ? fs.readdirSync(root, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && fs.existsSync(runFiles(path.join(root, entry.name)).meta))
+      .map((entry) => readRun(entry.name))
+      .filter((run) => run.meta.parent === parent)
+      .map(snapshot)
+    : [];
+  console.log(JSON.stringify(records, null, 2));
+}
+
+function result(run) {
+  if (!fs.existsSync(run.files.done)) fail("report is not ready; see delegate status", 1);
+  if (!fs.existsSync(run.files.answer)) fail("done exists but answer.md is missing", 1);
+  console.log(fs.readFileSync(run.files.answer, "utf8").trimEnd());
+  fs.writeFileSync(run.files.collected, "");
+}
+
+function control(run, verb) {
+  if (verb === "focus") {
+    rex(["block", "focus", run.meta.block]);
+    return;
+  }
+  const { state } = snapshot(run);
+  if (state === "cancelled") return;
+  if (state !== "active" && state !== "waiting_for_trust") {
+    fail(`cannot cancel a delegation in state ${state}`, 1);
+  }
+  rex(["block", "close", run.meta.block]);
+  fs.writeFileSync(run.files.cancelled, "");
 }
 
 async function wait(argv) {
@@ -110,42 +203,50 @@ async function wait(argv) {
     allowPositionals: true,
     options: { timeout: { type: "string", default: "30m" } },
   });
-  const run = positionals[0];
-  if (!run) fail("usage: delegate.mjs wait <run> [--timeout 30m]");
-  const files = runFiles(run);
-  const { block } = JSON.parse(fs.readFileSync(files.meta, "utf8"));
+  const run = readRun(positionals[0]);
   const deadline = Date.now() + parseDuration(values.timeout);
+  let previous;
 
   for (;;) {
-    if (fs.existsSync(files.done)) {
-      const answer = fs.existsSync(files.answer) ? fs.readFileSync(files.answer, "utf8").trim() : "(no answer.md was written)";
-      console.log(answer);
-      // retire_pane은 Rex 설정의 확장 액션이다. 없으면 pane을 그대로 둔다.
-      try {
-        rex(["do", "retire_pane", "-s", block, "-b", block]);
-        console.log(`\n[delegate] done; pane ${block} retired`);
-      } catch {
-        console.log(`\n[delegate] done; pane ${block} left open`);
+    const { state, id, block } = snapshot(run);
+    if (state === "completed") {
+      result(run);
+      if (!fs.existsSync(run.files.retired)) {
+        try {
+          rex(["do", "retire_pane", "-s", block, "-b", block]);
+          fs.writeFileSync(run.files.retired, "");
+          console.error(`[delegate] pane ${block} retired`);
+        } catch {
+          console.error(`[delegate] pane ${block} left open`);
+        }
       }
       return;
     }
-    const text = screen(block);
-    if (text === null) fail(`pane ${block} is gone before ${files.done} was written`, 1);
-    if (TRUST_PROMPT.test(text)) {
-      console.log(tail(text, 15));
-      fail(`pane ${block} is waiting for a folder trust answer; answer it in the pane, then run wait again`, 3);
+    if (["cancelled", "pane_closed", "pane_exited", "missing_report"].includes(state)) {
+      fail(`${id} ended in state ${state}; see delegate status`, 1);
     }
-    if (Date.now() > deadline) {
-      console.log(tail(text));
-      fail(`timed out after ${values.timeout}; pane ${block} left open`, 1);
+    if (state !== previous && state === "waiting_for_trust") {
+      console.error(`[delegate] ${id} is waiting for folder trust in pane ${block}; monitoring continues`);
     }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    previous = state;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      fail(`timed out after ${values.timeout} in state ${state}; resume with delegate wait ${run.directory}`, 1);
+    }
+    await new Promise((resolve) => setTimeout(resolve, Math.min(remaining, POLL_MS)));
   }
 }
 
 const [subcommand, ...rest] = process.argv.slice(2);
 if (import.meta.url === `file://${fs.realpathSync(process.argv[1])}`) {
-  if (subcommand === "start") start(rest);
-  else if (subcommand === "wait") await wait(rest);
-  else fail("usage: delegate.mjs start --to <cli> [--role <role>] [--cwd <dir>] [--model <id>] [--dry-run] < brief\n       delegate.mjs wait <run> [--timeout 30m]");
+  try {
+    if (subcommand === "start") start(rest);
+    else if (subcommand === "status") status(rest);
+    else if (subcommand === "result") result(readRun(rest[0]));
+    else if (subcommand === "focus" || subcommand === "cancel") control(readRun(rest[0]), subcommand);
+    else if (subcommand === "wait") await wait(rest);
+    else fail("usage: delegate.mjs start|status|result|focus|cancel|wait");
+  } catch (error) {
+    fail(error.message, 1);
+  }
 }

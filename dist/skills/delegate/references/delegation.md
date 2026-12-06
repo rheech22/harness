@@ -92,19 +92,28 @@ EOF
 | `--model <id>` | 대상 CLI의 모델. 생략하면 그 CLI의 기본 모델입니다 |
 | `--dry-run` | pane을 열지 않고 실행 명령만 출력합니다 |
 
-이어서 `wait`를 런타임의 백그라운드 실행으로 걸고 다른 일을 계속합니다. Claude Code에서는 Bash 도구의 `run_in_background`를 쓰며, `wait`가 끝나면 완료 알림으로 결과를 받습니다. 결과를 기다리며 주기적으로 확인하지 않습니다.
+`start`는 실행 디렉터리와 부모·자식 Rex block ID를 로컬 상태 경로에 남깁니다. 기본은 `~/.local/state/harness/delegations`이며 `XDG_STATE_HOME`을 지정하면 해당 경로 아래에 기록합니다. 공유 백그라운드 프로세스를 통해 실행할 때는 `--parent <부모 block ID>`를 지정합니다.
+
+`wait`를 런타임의 백그라운드 실행으로 걸고 다른 일을 계속합니다. Claude Code에서는 Bash 도구의 `run_in_background`를 쓰며, `wait`가 끝나면 그 실행 결과로 보고서를 받습니다. 대기 프로세스가 종료되거나 부모 대화가 다시 열리면 기존 실행 ID로 대기를 재개합니다.
 
 ```bash
 node <skill-dir>/scripts/delegate.mjs wait /tmp/delegate-abc123 --timeout 30m
 ```
 
-`wait`는 `done`이 생기면 `answer.md`를 출력하고 위임 pane을 retired 세션으로 옮긴 뒤 종료합니다. 이동에는 Rex 설정의 `retire_pane` 액션이 필요하며, 없으면 pane을 그대로 둡니다. retired로 옮긴 세션은 살아 있어 나중에 열어 대화를 이어 갈 수 있습니다.
+| 명령 | 동작 |
+| --- | --- |
+| `status <run>` | 한 위임의 상태, pane, 보고서 위치와 회수 여부를 JSON으로 읽습니다. |
+| `status --parent <부모 block>` | 부모 pane이 시작한 위임을 모두 읽습니다. |
+| `wait <run>` | 보고서를 기다렸다가 회수하고 pane을 retired 세션으로 옮깁니다. |
+| `result <run>` | 완료된 보고서를 회수합니다. pane은 열린 상태로 둡니다. |
+| `focus <run>` | 해당 위임 pane에 포커스를 옮깁니다. |
+| `cancel <run>` | 진행 중인 해당 위임 pane을 명시적으로 닫고 취소를 기록합니다. |
 
-| `wait` 종료 코드 | 뜻 | 다음 행동 |
-| --- | --- | --- |
-| 0 | 완료 | 결과를 검증합니다 |
-| 1 | 시간 초과 또는 pane 종료 | 출력된 화면 끝부분으로 상황을 판단하고 사용자에게 알립니다 |
-| 3 | 폴더 신뢰 확인에서 멈춤 | 사용자에게 pane에서 답하도록 요청한 뒤 `wait`를 다시 겁니다 |
+`<run>`에는 상태 목록이 돌려주는 ID나 실행 디렉터리의 절대경로를 쓸 수 있습니다. 기존 임시 디렉터리의 실행은 절대경로로 조회합니다.
+
+`waiting_for_trust`는 폴더 신뢰 확인 대기 상태입니다. 사용자에게 해당 pane을 알려주면 `wait`는 제한 시간까지 계속 기다립니다. 제한 시간이 지나면 새 `wait`를 같은 실행에 걸 수 있습니다. `active`는 CLI pane이 열려 있는 상태입니다. `pane_exited`·`pane_closed`는 완료 기록 없이 프로세스나 pane이 종료된 상태입니다. Rex 연결을 확인할 수 없으면 `rex_unavailable`로 표시합니다.
+
+완료는 자식이 `answer.md`를 쓴 뒤 `done`을 만든 시점에 기록합니다. Rex는 pane의 프로세스 상태 확인과 포커스·종료·retire를 담당합니다. `retire_pane` 설정이 없는 경우 `wait`가 결과를 회수한 뒤에도 pane은 열려 있습니다.
 
 ### 결과 다루기
 
