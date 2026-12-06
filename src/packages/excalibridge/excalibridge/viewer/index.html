@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html data-viewer-theme="default">
 <head>
 <meta charset="utf-8">
 <title>excalibridge</title>
@@ -22,6 +22,34 @@
   .xb-ui button.busy svg { animation: xb-fly .8s ease-in-out infinite; }
   @keyframes xb-fly { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(3px, -3px); } }
   #xb-error { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font: 14px system-ui; color: #b00; padding: 24px; text-align: center; }
+
+  [data-viewer-theme="merino-dark"] .excalidraw.theme--dark {
+    color-scheme: dark;
+    --island-bg-color: #131519;
+    --popup-bg-color: #131519;
+    --default-border-color: #2e3135;
+    --color-surface-lowest: #0d1117;
+    --color-surface-low: #131519;
+    --color-surface-mid: #1e2023;
+    --color-surface-high: #222427;
+    --text-primary-color: #e6edf3;
+    --icon-fill-color: #e6edf3;
+    --color-primary: #3485fa;
+    --color-primary-darker: #2f81f7;
+    --color-primary-light: #79c0ff;
+    --color-primary-light-darker: #58a6ff;
+    --color-primary-lightest: #142134;
+    --color-on-primary: #0d1117;
+
+    /* Tint the displayed canvas without changing the scene's background color. */
+    & .excalidraw__canvas.static { filter: var(--theme-filter) brightness(.76); }
+    & .xb-ui .status,
+    & .xb-ui button.ime:not(.active),
+    & .xb-ui button.idle { color: #b1bac4; }
+    & .xb-ui button.ime:not(.active):hover { background: #222427; }
+    & .xb-ui button.ime.active,
+    & .xb-ui button:not(.ime):not(.idle) { color: #0d1117; }
+  }
 </style>
 <script type="importmap">
 {"imports":{"react":"https://esm.sh/react@19.0.0","react/jsx-runtime":"https://esm.sh/react@19.0.0/jsx-runtime",
@@ -97,6 +125,9 @@ if (file) {
   } else {
     showError("Could not load " + file + " (" + r.status + "). The server serves the project root; the path is root-relative.");
   }
+}
+if (document.documentElement.dataset.viewerTheme === "merino-dark") {
+  initialData.appState.theme = "dark";
 }
 
 // ---------------------------------------------------------------- unsaved / seen

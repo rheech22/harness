@@ -118,7 +118,10 @@ def make_handler(cfg: core.ProjectConfig):
                 self.end_headers()
                 return self.wfile.write(data)
             if op == "viewer":
-                html = VIEWER.read_bytes()
+                theme = live_config().viewer_theme
+                html = VIEWER.read_bytes().replace(
+                    b'data-viewer-theme="default"', f'data-viewer-theme="{theme}"'.encode(), 1,
+                )
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(html)))

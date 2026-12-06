@@ -20,6 +20,14 @@ uv tool install 'excalibridge @ git+https://github.com/rheech22/harness@excalibr
 Per project, nothing is required. `excalibridge open <file>` starts a local server for the
 project root (the git top-level) and opens the viewer. Wake-up adapters are optional; see below.
 
+## Viewer theme
+
+For a project that wants the Rex Merino Dark palette, run `excalibridge config --theme merino-dark`
+from that project and reload its viewer. Use `excalibridge config --theme default` to restore
+Excalidraw's default appearance. The theme is a local preference. It leaves the drawing and its
+saved background color intact. If `config --help` lacks `--theme`, install the current package from
+a harness checkout with `uv tool install --reinstall ./src/packages/excalibridge`.
+
 ## Loop
 
 1. **Open a canvas**: `excalibridge open docs/diagrams/<topic>.excalidraw` (creates it if missing).

@@ -23,6 +23,8 @@ USER_COLOR = "#1e1e1e"
 QUESTION_COLOR = "#e67700"
 DEFAULT_PORT = 8765
 DEFAULT_LABELS = {"answer": "Answer: ", "reply": "A: ", "question": "Q"}
+DEFAULT_VIEWER_THEME = "default"
+VIEWER_THEMES = (DEFAULT_VIEWER_THEME, "merino-dark")
 
 
 # --------------------------------------------------------------------------- paths
@@ -94,6 +96,7 @@ class ProjectConfig:
     port: int = DEFAULT_PORT
     notify: list[dict[str, Any]] = field(default_factory=list)
     labels: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_LABELS))
+    viewer_theme: str = DEFAULT_VIEWER_THEME
 
     @property
     def slug(self) -> str:
@@ -111,12 +114,15 @@ class ProjectConfig:
             cfg.port = int(data.get("port", DEFAULT_PORT))
             cfg.notify = list(data.get("notify", []))
             cfg.labels = {**DEFAULT_LABELS, **data.get("labels", {})}
+            if data.get("viewer_theme") in VIEWER_THEMES:
+                cfg.viewer_theme = data["viewer_theme"]
         return cfg
 
     def save(self) -> None:
         _atomic_write_json(
             self.path,
-            {"root": str(self.root), "port": self.port, "notify": self.notify, "labels": self.labels},
+            {"root": str(self.root), "port": self.port, "notify": self.notify, "labels": self.labels,
+             "viewer_theme": self.viewer_theme},
             mode=0o600,  # notify entries may hold webhook URLs
         )
 

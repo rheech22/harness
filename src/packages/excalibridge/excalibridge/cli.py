@@ -236,9 +236,13 @@ def cmd_config(args):
         cfg.port = args.port; changed = True
     for key, val in (args.label or []):
         cfg.labels[key] = val; changed = True
+    if args.theme is not None:
+        cfg.viewer_theme = args.theme
+        changed = True
     if changed:
         cfg.save()
-    _print({"root": str(cfg.root), "port": cfg.port, "notify": cfg.notify, "labels": cfg.labels, "path": str(cfg.path)})
+    _print({"root": str(cfg.root), "port": cfg.port, "notify": cfg.notify, "labels": cfg.labels,
+            "viewer_theme": cfg.viewer_theme, "path": str(cfg.path)})
 
 
 def cmd_notify(args):
@@ -360,6 +364,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("config", help="show or change project config")
     s.add_argument("--port", type=int)
+    s.add_argument("--theme", choices=core.VIEWER_THEMES, help="set the project's viewer theme")
     s.add_argument("--label", nargs=2, action="append", metavar=("KEY", "TEXT"),
                    help="override a label, e.g. --label answer '답변: ' --label reply '답: '")
     s.set_defaults(fn=cmd_config)

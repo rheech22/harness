@@ -79,11 +79,14 @@ class CoreTests(unittest.TestCase):
 
     def test_config_roundtrip(self):
         cfg = core.ProjectConfig.load(self.root)
+        self.assertEqual(cfg.viewer_theme, "default")
         cfg.port = 9999
+        cfg.viewer_theme = "merino-dark"
         cfg.notify.append({"type": "command", "run": "true"})
         cfg.save()
         again = core.ProjectConfig.load(self.root)
         self.assertEqual(again.port, 9999)
+        self.assertEqual(again.viewer_theme, "merino-dark")
         self.assertEqual(again.notify[0]["type"], "command")
         self.assertEqual(oct(cfg.path.stat().st_mode)[-3:], "600")
 
