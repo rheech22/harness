@@ -4,6 +4,7 @@ domain: [common]
 kind: guide
 status: current
 related:
+  - prose-style.md
   - rex-diff.md
   - code-review.md
 ---
@@ -29,6 +30,7 @@ related:
 - **실행 흐름 순서**: 파일 이름순이 아니라 진입점 -> 핵심 분기 -> 부수효과/종료 순서로 배치합니다.
 - **실측 줄 번호**: `start_line`과 `end_line`은 반드시 파일을 직접 읽고 확인한 실제 줄 번호로 적습니다. 추측하지 않습니다.
 - **짧고 핵심적인 노트**: 각 스텝의 `note`는 1~3문장으로 의도·데이터 변환·분기 이유에 집중합니다. 한 스텝의 줄 범위는 화면에 들어오는 1~25줄 안팎이 읽기 좋습니다.
+- **노트 문체([산문 문체 기준](prose-style.md))**: 독자에게 직접 안내하는 `합니다체`로 통일합니다. 구현 세부보다 목적이나 막으려는 문제를 앞에 두고, 한 문장에 주장을 하나만 담아 좁은 카드 폭에서도 바로 읽히게 씁니다. `이것`·`이 과정` 같은 모호한 지시어와 번역투(이중 피동, `~에 의해`, 문두 `또한`/`따라서`)는 피합니다.
 - **보통 3~7스텝**: 너무 길어지면 핵심 경로만 먼저 투어로 띄우고, 깊은 분기는 사용자가 질문하거나 `<leader>xd`를 누를 때 `insert`로 확장합니다.
 
 ## 명령어 (`scripts/tour.mjs`)
@@ -45,14 +47,14 @@ node <skill-dir>/scripts/tour.mjs start --cwd /abs/path/to/repo --stdin <<'EOF'
       "start_line": 18,
       "end_line": 31,
       "title": "요청 진입과 만료 임박 판별",
-      "note": "액세스 토큰 만료 5분 전이면 요청을 막지 않고 선제 갱신 분기로 넘긴다."
+      "note": "요청을 막지 않고 토큰을 갱신하기 위해 만료 5분 전 시점을 먼저 검사합니다. 임박 상태면 선제 갱신 분기로 넘깁니다."
     },
     {
       "file": "src/auth/refresh.ts",
       "start_line": 42,
       "end_line": 58,
       "title": "동시 갱신 중복 방지(singleflight)",
-      "note": "같은 세션에서 병렬 요청이 들어와도 refresh API는 한 번만 호출한다."
+      "note": "같은 세션에서 병렬 요청이 몰려도 refresh API 중복 호출을 막습니다. 첫 요청의 갱신 Promise를 공유해 한 번만 실행합니다."
     }
   ]
 }
@@ -66,7 +68,7 @@ EOF
 
 - **특정 위치 잠시 짚어주기 (`jump`)**: 현재 투어 목록을 건드리지 않고 지정한 파일·줄을 하이라이트합니다. 사용자가 `]t`/`[t`를 누르면 원래 투어 스텝으로 돌아옵니다.
   ```bash
-  node <skill-dir>/scripts/tour.mjs jump --path src/auth/errors.ts --line 12 --end-line 20 --title "401 재시도 한도" --note "최대 1회만 재시도하고 실패하면 로그아웃으로 보낸다."
+  node <skill-dir>/scripts/tour.mjs jump --path src/auth/errors.ts --line 12 --end-line 20 --title "401 재시도 한도" --note "무한 재시도 루프를 막기 위해 401 재시도는 최대 1회로 제한합니다. 재시도도 실패하면 로그아웃으로 넘깁니다."
   ```
 - **하위 분기 스텝 끼워 넣기 (`insert`)**: 현재 스텝 바로 뒤에 새 스텝들을 추가하고 첫 추가 스텝으로 이동합니다.
   ```bash
@@ -78,7 +80,7 @@ EOF
         "start_line": 55,
         "end_line": 70,
         "title": "세션 저장소 원자적 갱신",
-        "note": "새 토큰 쌍을 저장한 뒤에만 대기 중인 요청 Promise를 푼다."
+        "note": "대기 중인 요청이 이전 토큰을 읽지 않도록 새 토큰 쌍을 저장한 뒤에만 Promise를 풉니다."
       }
     ]
   }
@@ -92,8 +94,8 @@ EOF
 
 | 들어오는 메시지 | 에이전트 대응 |
 | --- | --- |
-| `[rex-tour step N/M (제목) \| file:L1-L2] <질문>` | 해당 `file:L1-L2`를 읽고 채팅으로 간결하게 답한다. 다른 파일·함수를 짚어 설명할 필요가 있으면 `tour.mjs jump`나 `insert`로 `nvim` 화면도 함께 옮긴다 |
-| `[rex-tour done N/M \| file:L1-L2 ...] ...` | 아직 다루지 않은 이어지는 실행 흐름이 있으면 `insert` 또는 새 `start`로 다음 구간을 띄우고, 흐름이 끝났으면 핵심만 요약한 뒤 `stop --close`로 닫을지 묻는다 |
+| `[rex-tour step N/M (제목) \| file:L1-L2] <질문>` | 해당 `file:L1-L2`를 읽고 채팅으로 간결하게 답합니다. 다른 파일·함수를 짚어 설명할 필요가 있으면 `tour.mjs jump`나 `insert`로 `nvim` 화면도 함께 옮깁니다 |
+| `[rex-tour done N/M \| file:L1-L2 ...] ...` | `N < M`이고 더 깊게 볼 분기가 없으면 `goto <N+1>`로 다음 스텝을 띄우고 짧게 설명합니다. 아직 다루지 않은 이어지는 실행 흐름이 있으면 `insert` 또는 새 `start`로 확장하고, 흐름이 끝났으면 요약한 뒤 `stop --close`로 닫을지 묻습니다 |
 
 ## 사용자 키맵 (투어 창 전용)
 
@@ -112,5 +114,6 @@ EOF
 
 ## 관련 문서
 
+- [산문 문체 기준](prose-style.md)
 - [Rex에서 Hunk로 diff 보기](rex-diff.md)
 - [코드 리뷰](code-review.md)
