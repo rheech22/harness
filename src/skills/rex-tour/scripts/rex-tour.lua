@@ -33,13 +33,45 @@ local state = {
   commands_registered = false,
 }
 
+local function blend_hex(bg, fg, alpha)
+  local r1, g1, b1 = math.floor(bg / 65536) % 256, math.floor(bg / 256) % 256, bg % 256
+  local r2, g2, b2 = math.floor(fg / 65536) % 256, math.floor(fg / 256) % 256, fg % 256
+  local r = math.floor(r1 + (r2 - r1) * alpha + 0.5)
+  local g = math.floor(g1 + (g2 - g1) * alpha + 0.5)
+  local b = math.floor(b1 + (b2 - b1) * alpha + 0.5)
+  return r * 65536 + g * 256 + b
+end
+
 local function setup_highlights()
-  vim.api.nvim_set_hl(0, "RexTourLine", { link = "CursorLine", default = true })
+  local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+  local info = vim.api.nvim_get_hl(0, { name = "DiagnosticInfo", link = false })
+  local warn = vim.api.nvim_get_hl(0, { name = "DiagnosticWarn", link = false })
+  local title = vim.api.nvim_get_hl(0, { name = "Title", link = false })
+  local special = vim.api.nvim_get_hl(0, { name = "Special", link = false })
+  local comment = vim.api.nvim_get_hl(0, { name = "Comment", link = false })
+
+  local card_bg = (normal.bg and info.fg) and blend_hex(normal.bg, info.fg, 0.08) or nil
+  local line_bg = (normal.bg and info.fg) and blend_hex(normal.bg, info.fg, 0.16) or nil
+
+  if line_bg then
+    vim.api.nvim_set_hl(0, "RexTourLine", { bg = line_bg, default = true })
+  else
+    vim.api.nvim_set_hl(0, "RexTourLine", { link = "CursorLine", default = true })
+  end
   vim.api.nvim_set_hl(0, "RexTourSign", { link = "DiagnosticInfo", default = true })
-  vim.api.nvim_set_hl(0, "RexTourBorder", { link = "DiagnosticInfo", default = true })
-  vim.api.nvim_set_hl(0, "RexTourHeader", { link = "Title", default = true })
-  vim.api.nvim_set_hl(0, "RexTourBody", { link = "Normal", default = true })
-  vim.api.nvim_set_hl(0, "RexTourHint", { link = "Comment", default = true })
+
+  if card_bg then
+    vim.api.nvim_set_hl(0, "RexTourBorder", { fg = info.fg, bg = card_bg, default = true })
+    vim.api.nvim_set_hl(0, "RexTourHeader", { fg = warn.fg or title.fg or info.fg, bg = card_bg, bold = true, default = true })
+    local body_fg = special.fg or (normal.fg and info.fg and blend_hex(normal.fg, info.fg, 0.35)) or normal.fg
+    vim.api.nvim_set_hl(0, "RexTourBody", { fg = body_fg, bg = card_bg, default = true })
+    vim.api.nvim_set_hl(0, "RexTourHint", { fg = comment.fg or info.fg, bg = card_bg, italic = true, default = true })
+  else
+    vim.api.nvim_set_hl(0, "RexTourBorder", { link = "DiagnosticInfo", default = true })
+    vim.api.nvim_set_hl(0, "RexTourHeader", { link = "DiagnosticWarn", default = true })
+    vim.api.nvim_set_hl(0, "RexTourBody", { link = "Special", default = true })
+    vim.api.nvim_set_hl(0, "RexTourHint", { link = "Comment", default = true })
+  end
 end
 
 local function resolve_rex_bin()
@@ -86,6 +118,24 @@ local function clear_extmarks()
   end
 end
 
+local function truncate_width(text, max_width)
+  if vim.fn.strdisplaywidth(text) <= max_width then
+    return text
+  end
+  local out = ""
+  local w = 0
+  local chars = vim.fn.split(text, "\\zs")
+  for _, ch in ipairs(chars) do
+    local cw = vim.fn.strdisplaywidth(ch)
+    if w + cw + 1 > max_width then
+      return out .. "…"
+    end
+    out = out .. ch
+    w = w + cw
+  end
+  return out
+end
+
 local function wrap_line(text, max_width)
   if text == "" then
     return { "" }
@@ -97,8 +147,22 @@ local function wrap_line(text, max_width)
     local w = vim.fn.strdisplaywidth(token)
     if cur_w > 0 and cur_w + w > max_width then
       table.insert(out, (cur:gsub("%s+$", "")))
-      cur = token
-      cur_w = w
+      cur = ""
+      cur_w = 0
+    end
+    if w > max_width then
+      local trimmed = token:gsub("%s+$", "")
+      for _, ch in ipairs(vim.fn.split(trimmed, "\\zs")) do
+        local cw = vim.fn.strdisplaywidth(ch)
+        if cur_w > 0 and cur_w + cw > max_width then
+          table.insert(out, cur)
+          cur = ch
+          cur_w = cw
+        else
+          cur = cur .. ch
+          cur_w = cur_w + cw
+        end
+      end
     else
       cur = cur .. token
       cur_w = cur_w + w
@@ -111,44 +175,62 @@ local function wrap_line(text, max_width)
 end
 
 local function build_callout(badge, title, note)
-  local win_w = vim.api.nvim_win_get_width(0)
-  local max_w = math.max(40, math.min(82, win_w - 10))
+  local win = vim.api.nvim_get_current_win()
+  local win_w = vim.api.nvim_win_get_width(win)
+  local info = vim.fn.getwininfo(win)[1]
+  local textoff = (info and info.textoff) or 6
+  local text_w = math.max(36, win_w - textoff - 2)
+  local max_inner = math.max(30, math.min(76, text_w - 6))
+
   local header = string.format(" %s %s ", badge, title or "")
-  local header_w = vim.fn.strdisplaywidth(header)
-  local rule_len = math.max(3, max_w - header_w)
-
-  local lines = {}
-  table.insert(lines, {
-    { "╭─", "RexTourBorder" },
-    { header, "RexTourHeader" },
-    { string.rep("─", rule_len), "RexTourBorder" },
-  })
-
+  local wrapped_lines = {}
+  local max_body_w = 0
   if type(note) == "string" and note ~= "" then
     for _, raw in ipairs(vim.split(note, "\n", { plain = true })) do
-      for _, wrapped in ipairs(wrap_line(raw, max_w - 2)) do
-        table.insert(lines, {
-          { "│ ", "RexTourBorder" },
-          { wrapped, "RexTourBody" },
-        })
+      for _, wrapped in ipairs(wrap_line(raw, max_inner)) do
+        table.insert(wrapped_lines, wrapped)
+        max_body_w = math.max(max_body_w, vim.fn.strdisplaywidth(wrapped))
       end
     end
   end
 
-  local km = state.keymaps
-  local hint = string.format(
-    " %s 다음 · %s 이전 · %s 질문 · %s 완료 · %s 목차 · %s 노트 · %s 종료",
-    km.next,
-    km.prev,
-    km.ask,
-    km.done,
-    km.list,
-    km.toggle_note,
-    km.stop
+  local inner_w = math.min(
+    max_inner,
+    math.max(vim.fn.strdisplaywidth(header) + 1, max_body_w, 40)
   )
+
+  local safe_header = truncate_width(header, inner_w + 1)
+  local header_w = vim.fn.strdisplaywidth(safe_header)
+  local top_rule = math.max(1, inner_w + 3 - header_w)
+
+  local blank_row = {
+    { "│  ", "RexTourBorder" },
+    { string.rep(" ", inner_w), "RexTourBody" },
+    { "  │", "RexTourBorder" },
+  }
+
+  local lines = {}
   table.insert(lines, {
-    { "╰─", "RexTourBorder" },
-    { hint, "RexTourHint" },
+    { "╭─", "RexTourBorder" },
+    { safe_header, "RexTourHeader" },
+    { string.rep("─", top_rule) .. "╮", "RexTourBorder" },
+  })
+
+  if #wrapped_lines > 0 then
+    table.insert(lines, blank_row)
+    for _, wrapped in ipairs(wrapped_lines) do
+      local pad = math.max(0, inner_w - vim.fn.strdisplaywidth(wrapped))
+      table.insert(lines, {
+        { "│  ", "RexTourBorder" },
+        { wrapped .. string.rep(" ", pad), "RexTourBody" },
+        { "  │", "RexTourBorder" },
+      })
+    end
+    table.insert(lines, blank_row)
+  end
+
+  table.insert(lines, {
+    { "╰" .. string.rep("─", inner_w + 4) .. "╯", "RexTourBorder" },
   })
   return lines
 end
@@ -160,14 +242,16 @@ local function update_winbar(badge, title)
   local safe_title = (title or ""):gsub("%%", "%%%%")
   local km = state.keymaps
   vim.wo.winbar = string.format(
-    "%%#RexTourHeader# RexTour %s %%#Normal#%s %%=%%#RexTourHint#%s/%s 이동  %s 질문  %s 완료  %s 목차 ",
+    "%%#RexTourHeader# RexTour %s %%#Normal#%s %%=%%#RexTourHint#%s/%s 이동  %s 질문  %s 완료  %s 목차  %s 노트  %s 종료 ",
     badge,
     safe_title,
     km.prev,
     km.next,
     km.ask,
     km.done,
-    km.list
+    km.list,
+    km.toggle_note,
+    km.stop
   )
 end
 
@@ -187,6 +271,9 @@ local function render_spot(spot, badge)
   clear_extmarks()
 
   local bufnr = vim.api.nvim_get_current_buf()
+  if not vim.treesitter.highlighter.active[bufnr] then
+    pcall(vim.treesitter.start, bufnr)
+  end
   local line_count = vim.api.nvim_buf_line_count(bufnr)
   local s_line = math.max(1, math.min(tonumber(spot.start_line) or 1, line_count))
   local e_line = math.max(s_line, math.min(tonumber(spot.end_line) or s_line, line_count))
