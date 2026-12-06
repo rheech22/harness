@@ -30,6 +30,7 @@
       "fork",
       "rex-tabs",
       "rex-diff",
+      "rex-tour",
       "ast-grep",
       "ast-grep-outline",
       "find-skills",
@@ -110,6 +111,9 @@
     },
     "rex-diff": {
       "from": "dist/skills/rex-diff"
+    },
+    "rex-tour": {
+      "from": "dist/skills/rex-tour"
     },
     "excalibridge": {
       "from": "src/packages/excalibridge",
@@ -197,6 +201,7 @@
       "requiredBy": [
         "rex-show",
         "rex-diff",
+        "rex-tour",
         "delegate",
         "fork",
         "agent-usage",
@@ -277,6 +282,13 @@
       ],
       "install": "brew install hunk",
       "check": "hunk --version"
+    },
+    "nvim": {
+      "requiredBy": [
+        "rex-tour"
+      ],
+      "install": "brew install neovim",
+      "check": "nvim --version"
     },
     "agent-usage": {
       "requiredBy": [

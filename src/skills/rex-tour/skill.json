@@ -1,0 +1,6 @@
+{
+  "name": "rex-tour",
+  "description": "Use when running inside a Rex pane (REX_BLOCK is set) and the user asks for a step-by-step interactive code or diff walkthrough in Neovim (\"nvim에서 흐름대로 설명해 줘\", \"실행 순서대로 nvim으로 짚어줘\", \"코드 투어 열어 줘\"), or when a message arrives from Neovim prefixed with [rex-tour ...] or [rex-tour done ...]. Launches and drives a Neovim split pane with line highlights, inline notes, and live Q&A back to the agent. Do not use outside Rex, for quick Hunk diff viewing (use rex-diff), or for static HTML/chat explanations (use explain).",
+  "reads": ["docs/common/rex-tour.md"],
+  "scripts": ["skills/rex-tour/scripts/tour.mjs", "skills/rex-tour/scripts/rex-tour.lua"]
+}
