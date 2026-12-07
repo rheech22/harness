@@ -117,6 +117,7 @@ export function buildExcludeSpecs({ codeOnly, includeTests, excludes }) {
 export function parseArgs(argv) {
   const opts = {
     cwd: process.cwd(),
+    block: null,
     commit: null,
     range: null,
     branch: false,
@@ -157,6 +158,10 @@ export function parseArgs(argv) {
     }
     if (arg === "--cwd") {
       opts.cwd = argv[++i] ?? die("--cwd requires a path");
+    } else if (arg === "--block") {
+      const block = argv[++i];
+      if (!block?.trim() || block.startsWith("-")) die("--block requires a Rex pane ID");
+      opts.block = block;
     } else if (arg === "--commit") {
       opts.commit = argv[++i] ?? die("--commit requires a ref");
     } else if (arg === "--range") {
@@ -248,6 +253,7 @@ Filters:
   --exclude-untracked    Exclude untracked files from working tree diff
 
 Pane & execution:
+  --block <pane-id>      Split beside this Rex pane (default: REX_BLOCK)
   --cwd <dir>            Target git repository or worktree (default: cwd)
   --mode <mode>          Hunk layout mode: auto, split, unified
   --watch                Auto-reload diff on changes
@@ -562,11 +568,11 @@ function waitForNewHunkSession(beforeIds, repoRoot, timeoutMs = 4000) {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const blockId = process.env.REX_BLOCK || "";
+  const blockId = opts.block ?? process.env.REX_BLOCK ?? "";
   const notes = loadNotesPayload(opts);
 
   if (!opts.dryRun) {
-    if (!blockId) die("REX_BLOCK is not set; rex-diff only works inside a Rex pane");
+    if (!blockId) die("no Rex pane selected; pass --block <pane-id> or set REX_BLOCK");
     if (!run("which", ["hunk"], { allowFail: true }).ok) {
       die("hunk is not on PATH");
     }

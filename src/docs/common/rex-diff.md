@@ -16,7 +16,7 @@ related:
 현재 세션이 Rex pane 안에서 실행 중(`REX_BLOCK`이 설정됨)이고, 사용자가 변경 내역이나 커밋 diff를 눈으로 보고 싶어 할 때 씁니다. 예를 들어 "방금 바뀐 거 보여줘", "방금 턴에 수정한 코드만 보여줘", "이번 커밋 보여줘", "이 브랜치 변경 다 보여줘", "문서랑 json 빼고 코드만 diff 띄워 줘", "hunk로 보여줘" 같은 요청입니다.
 
 - 코드 리뷰(결함·설계 검토)는 `code-review`, 문서·표·HTML 리포트 미리보기는 `rex-show`가 맡습니다.
-- `REX_BLOCK`이 없거나 `hunk`가 설치되어 있지 않으면 pane을 열지 않고 이유를 알린 뒤 채팅으로 답합니다.
+- 대상 pane을 확인할 수 없거나 `hunk`가 설치되어 있지 않으면 이유를 알리고 채팅에서 diff를 제공합니다.
 - TUI인 `hunk diff`/`hunk show`를 에이전트 셸에서 직접 실행하지 않습니다. 에이전트 셸에는 TTY가 없으므로 반드시 번들 스크립트 `scripts/open-hunk.mjs`를 통해 새 Rex split pane에서 실행합니다.
 
 ## 자연어 요청 매핑
@@ -36,6 +36,14 @@ related:
 | "PR #123 보여줘" | `--pr 123` | GitHub PR(`hunk gh pr 123`) |
 
 다른 worktree나 저장소를 다루는 중이라면 `--cwd <절대경로>`를 명시합니다.
+
+### 대상 pane 지정
+
+`--block <pane-id>`를 넘기면 해당 pane을 기준으로 분할합니다. 옵션을 생략하면 `REX_BLOCK`을 사용합니다. 여러 pane이 공유하는 백그라운드 에이전트에서는 환경값이 다른 pane을 가리킬 수 있습니다. `rex block ls -s <session> --json`으로 후보를 찾고 `rex capture -b <pane-id> --trim`에서 현재 대화가 보이는 pane을 확인한 뒤 전체 ID를 넘깁니다.
+
+```bash
+node <skill-dir>/scripts/open-hunk.mjs --block <pane-id> --cwd <repo> -- <path>
+```
 
 ### 2. 필터 축
 
@@ -98,7 +106,7 @@ EOF
 
 ## 동작 규칙
 
-- **항상 새 Best Fit split**: 스크립트가 현재 `$REX_BLOCK`의 픽셀 크기(`columns * cell_width_px` vs `rows * cell_height_px`)를 읽어 긴 쪽(`right` 또는 `below`)으로 새 pane을 분할해 `hunk`를 엽니다.
+- **항상 새 Best Fit split**: 스크립트가 선택한 pane의 픽셀 크기(`columns * cell_width_px` vs `rows * cell_height_px`)를 읽어 긴 쪽(`right` 또는 `below`)으로 새 pane을 분할해 `hunk`를 엽니다.
 - **빈 diff 사전 차단**: 필터링 뒤 매칭되는 파일이 0개면 빈 `hunk` 화면을 열지 않고 `{ "ok": false, "empty": true }`를 반환합니다. 이때 사용자에게 제외 조건 때문에 남는 파일이 없음을 알리고, 필터를 빼고 전체를 열지 묻습니다.
 - **열린 뒤 후속 조작**: 사용자가 열린 `hunk` 화면에서 "핵심 부분 짚어줘", "저 파일 120번 줄로 이동해 줘"처럼 이어서 요청하면 `hunk session list --json`으로 방금 연 세션을 찾아 `hunk session navigate`, `hunk session comment add`, `hunk session highlight add`로 안내할 수 있습니다.
 
