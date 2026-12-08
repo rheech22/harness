@@ -14,19 +14,21 @@ DAYS = 90
 HOURS = 48
 
 
-def scan() -> tuple[list[Record], dict | None, list[str]]:
+def scan(cache_dir: Path = CACHE_DIR) -> tuple[list[Record], dict | None, list[str]]:
     """All records, the latest Codex rate-limit snapshot, and files that could not be read."""
+    from .scan_cache import ScanCache
+    cache = ScanCache(cache_dir)
     records: list[Record] = []
     errors: list[str] = []
     for path in claude.files():
         try:
-            records += claude.read(path)
+            records += cache.read("claude", path, claude.read)
         except OSError:
             errors.append(str(path))
     codex_limits: dict | None = None
     for path in codex.files():
         try:
-            found, snapshot = codex.read(path)
+            found, snapshot = cache.read("codex", path, codex.read)
         except OSError:
             errors.append(str(path))
             continue
@@ -37,13 +39,14 @@ def scan() -> tuple[list[Record], dict | None, list[str]]:
     models: dict[int, str] = {}
     for path in antigravity.files():
         try:
-            found_candidates, found_models = antigravity.read(path)
+            found_candidates, found_models = cache.read("antigravity", path, antigravity.read)
         except Exception:  # a database being written or in an unknown layout
             errors.append(str(path))
             continue
         candidates += found_candidates
         for k, v in found_models.items():
             models.setdefault(k, v)
+    cache.close()
     records = merge_copies(records) + antigravity.resolve(candidates, models)
     return records, codex_limits, errors
 
@@ -58,10 +61,9 @@ def _hour_start(ms: int) -> int:
     return int(d.timestamp() * 1000)
 
 
-def build(fetch_prices: bool = True, with_limits: bool = True, cache_dir: Path = CACHE_DIR) -> dict:
+def aggregate(records: list[Record], codex_snapshot: dict | None, errors: list[str],
+              rates: dict, with_limits: bool = True, cache_dir: Path = CACHE_DIR) -> dict:
     started = time.time()
-    records, codex_snapshot, errors = scan()
-    rates = pricing.index(pricing.load(cache_dir, fetch=fetch_prices))
     now = int(time.time() * 1000)
     day_floor = _day_start(int((datetime.now() - timedelta(days=DAYS - 1)).timestamp() * 1000))
     hour_floor = _hour_start(now - (HOURS - 1) * 3600 * 1000)
@@ -122,3 +124,41 @@ def build(fetch_prices: bool = True, with_limits: bool = True, cache_dir: Path =
         "errors": errors,
         "scan_seconds": round(time.time() - started, 2),
     }
+
+
+def build(fetch_prices: bool = True, with_limits: bool = True, cache_dir: Path = CACHE_DIR) -> dict:
+    from . import hosts
+
+    rates = pricing.index(pricing.load(cache_dir, fetch=fetch_prices))
+    records, codex_snapshot, errors = scan(cache_dir)
+    store = hosts.Store(cache_dir)
+    local_id = hosts.local_id(cache_dir)
+    records = store.save_records(local_id, records)
+    local = aggregate(records, codex_snapshot, errors, rates, False, cache_dir)
+    previous = next((h for h in store.statuses() if h["id"] == local_id), None)
+    if previous:
+        local.update(previous["account"])
+    # Publish usage before potentially slow subscription queries.
+    hosts.publish(cache_dir / "snapshot.json", hosts.snapshot(local_id, records, local))
+    if with_limits:
+        local = aggregate(records, codex_snapshot, errors, rates, True, cache_dir)
+    snapshot = hosts.snapshot(local_id, records, local)
+    hosts.publish(cache_dir / "snapshot.json", snapshot)
+    store.accept(snapshot, "This Mac", local=True)
+    hosts.sync(store)
+    views = {}
+    all_records = []
+    statuses = store.statuses()
+    for host in statuses:
+        host_records = store.records(host["id"])
+        all_records.extend(host_records)
+        view = aggregate(host_records, None, [], rates, False, cache_dir)
+        if with_limits:
+            view.update(host["account"])
+        view["generated_at"] = host["captured_at"]
+        views[host["id"]] = view
+        del host["account"]
+    result = aggregate(merge_copies(all_records), None, errors, rates, False, cache_dir)
+    # No account identity is available: limits are selected per host, never added.
+    result.update(hosts= statuses, host_views=views, local_host=local_id)
+    return result

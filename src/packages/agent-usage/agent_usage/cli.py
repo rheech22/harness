@@ -105,6 +105,8 @@ def open_with_loading(args: argparse.Namespace) -> int:
     cached = _cached_data(out)
     if cached is not None and args.no_limits:
         cached.update(limits=[], plans={}, reset_credits=[], reset_credit_sources=[])
+        for view in cached.get("host_views", {}).values():
+            view.update(limits=[], plans={}, reset_credits=[], reset_credit_sources=[])
     dashboard = live_dir / "dashboard.html"
     _write_text(dashboard, render(cached, live=True))
     _write_text(live_dir / "refresh.js", "")
@@ -165,7 +167,7 @@ def toggle_float(block: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="agent-usage", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("command", nargs="?", default="build", choices=["build", "open", "float", "json", "_build-ready"],
+    parser.add_argument("command", nargs="?", default="build", choices=["build", "open", "float", "json", "install-collector", "_build-ready"],
                         help="build: write the page and print its path (default); open: build and show it in this terminal "
                              "with terminal-browser; float: toggle the dashboard in a floating Rex pane; json: print the data")
     parser.add_argument("--out", type=Path, default=collect.CACHE_DIR / "dashboard.html")
@@ -174,6 +176,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--block", help="float: the Rex pane whose window gets the dashboard (default: REX_BLOCK)")
     parser.add_argument("--live-dir", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+
+    if args.command == "install-collector":
+        from .hosts import install_collector
+        print(install_collector())
+        return 0
 
     if args.command == "float":
         block = args.block or os.environ.get("REX_BLOCK")

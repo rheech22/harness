@@ -37,7 +37,30 @@ html, body { margin: 0; background: var(--page); }
 .faint { color: var(--text-tertiary); }
 
 /* Header */
-header { display: flex; align-items: center; gap: 20px; margin-bottom: 40px; }
+header { display: flex; align-items: center; gap: 20px; margin-bottom: 12px; flex-wrap: wrap; }
+#host-select { min-width: 105px; font: inherit; color: inherit; background: var(--page); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 6px; }
+@supports (appearance: base-select) {
+  #host-select, #host-select::picker(select) { appearance: base-select; }
+  #host-select { align-items: center; gap: 16px; padding: 5px 10px; cursor: pointer; }
+  #host-select:hover, #host-select:open { background: var(--surface-2); }
+  #host-select:focus-visible { outline: 2px solid var(--text-tertiary); outline-offset: 3px; }
+  #host-select::picker-icon { color: var(--text-secondary); font-size: 10px; }
+  #host-select::picker(select) {
+    margin-top: 5px; padding: 5px; min-width: 160px;
+    color: var(--text-primary); background: var(--page);
+    border: 1px solid var(--axis); border-radius: 9px;
+    box-shadow: 0 6px 20px var(--ring); font: inherit;
+  }
+  #host-select option { padding: 7px 10px; gap: 10px; border-radius: 5px; cursor: pointer; }
+  #host-select option:checked { background: var(--surface-2); font-weight: 500; }
+  #host-select option:hover, #host-select option:focus { background: var(--surface-3); outline: none; }
+  #host-select option::checkmark { color: var(--text-secondary); font-size: 11px; }
+}
+.host-limits + .host-limits { margin-top: 36px; }
+.host-limits h2 { font-size: 16px; font-weight: 600; margin: 0 0 16px; }
+.host-limits h2 span { font-size: 11px; font-weight: 400; margin-left: 8px; }
+#host-status { font-size: 11px; margin: 0 0 28px; overflow-wrap: anywhere; }
+.crumb { flex-shrink: 0; }
 .crumb { display: flex; align-items: baseline; gap: 10px; }
 .crumb h1 { font-size: 14px; font-weight: 600; margin: 0; letter-spacing: -0.005em; }
 .crumb .sep { color: var(--text-tertiary); }
@@ -156,7 +179,7 @@ footer { margin-top: 56px; font-size: 11.5px; color: var(--text-tertiary); }
 <div class="viz-root"><div class="wrap">
   <header>
     <div class="crumb">
-      <h1>Usage</h1><span class="sep">/</span><span class="muted">This Mac</span>
+      <h1>Usage</h1><span class="sep">/</span><select id="host-select" aria-label="Usage host"><option value="all">All hosts</option></select>
       <time class="faint num" id="generated" hidden></time>
       <span class="refresh-slot" aria-hidden="true"><span class="refresh-spinner" id="refresh-spinner" hidden></span></span>
       <span class="faint" id="refresh-status" role="status"></span>
@@ -170,6 +193,7 @@ footer { margin-top: 56px; font-size: 11.5px; color: var(--text-tertiary); }
       <button data-view="limits" title="L">Limits</button><button data-view="tokens" title="T">Tokens</button><button data-view="cost" title="C">Cost</button>
     </div>
   </header>
+  <p id="host-status" class="muted"></p>
 
   <p id="loading" class="muted" hidden></p>
   <main id="usage" hidden>
@@ -431,7 +455,7 @@ function renderTable(rows) {
   const table = document.getElementById("models");
   if (!list.length) { table.innerHTML = `<tr><td colspan="7" class="empty">No usage in this range</td></tr>`; return; }
   table.innerHTML = `<thead><tr><th>#</th><th>Model</th><th>Calls</th><th>Cache hit</th><th>Cost</th><th>Share</th><th>Tokens</th></tr></thead><tbody>` +
-    list.map((m, i) => `<tr><td>${i + 1}</td><td><span class="model"><span class="top">${m.model}<small>${nameOf(m.series)}</small></span>` +
+    list.map((m, i) => `<tr><td>${i + 1}</td><td><span class="model"><span class="top">${escapeHtml(m.model)}<small>${nameOf(m.series)}</small></span>` +
       `<span class="share" style="width:${Math.max(4, (m[key] / top) * 160)}px;background:${color(m.series)}"></span></span></td>` +
       `<td>${m.calls.toLocaleString()}</td><td>${pct(m.input ? m.cached / m.input : null)}</td>` +
       `<td>${m.unpriced === m.calls ? '<span class="faint">unpriced</span>' : usd(m.cost)}</td><td>${pct(m[key] / all)}</td><td>${tok(m.tokens)}</td></tr>`).join("") + "</tbody>";
@@ -443,13 +467,28 @@ function rel(ms) {
     : `${Math.floor(a / 86400e3)}d ${Math.round((a % 86400e3) / 3600e3)}h`;
   return d >= 0 ? `in ${s}` : `${s} ago`;
 }
-const limitName = (name) => name.replace(/\b5 hours\b/g, "5-hour");
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const limitName = (name) => escapeHtml(name).replace(/\b5 hours\b/g, "5-hour");
 const day = (ms) => { const d = new Date(ms); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
 
 function renderLimits() {
-  document.getElementById("limit-groups").innerHTML = GROUPS.map((g) => {
-    const windows = DATA.limits.filter((w) => w.provider === g.id).map((w) => ({ ...w, left: Math.max(0, Math.min(100, 100 - w.used_percent)) }));
-    const plan = (DATA.plans || {})[g.id];
+  const container = document.getElementById("limit-groups");
+  if (selectedHost === "all" && ALL_DATA?.hosts?.length) {
+    container.innerHTML = ALL_DATA.hosts.map(host => {
+      const data = ALL_DATA.host_views?.[host.id];
+      const stale = !host.captured_at || Date.now() - host.captured_at > 900000;
+      return `<section class="host-limits"><h2>${escapeHtml(host.label)} <span class="muted">${escapeHtml(host.status)}${stale ? " · stale" : ""}</span></h2>` +
+        (data ? limitsMarkup(data) : '<p class="muted">No usage collected yet</p>') + '</section>';
+    }).join("");
+  } else {
+    container.innerHTML = limitsMarkup(DATA);
+  }
+}
+
+function limitsMarkup(data) {
+  return GROUPS.map((g) => {
+    const windows = data.limits.filter((w) => w.provider === g.id).map((w) => ({ ...w, left: Math.max(0, Math.min(100, 100 - w.used_percent)) }));
+    const plan = (data.plans || {})[g.id];
     const started = windows.filter((w) => w.resets_at);
     const tightest = (started.length ? started : windows).reduce((a, w) => (a && a.left <= w.left ? a : w), null);
     const meters = windows.length ? windows.map((w) => {
@@ -463,14 +502,14 @@ function renderLimits() {
     }).join("") : `<div class="faint">Limits unavailable</div>`;
     let credits = "";
     if (g.id !== "antigravity") {
-      const list = (DATA.reset_credits || []).filter((c) => c.provider === g.id).sort((a, b) => (a.expires_at ?? Infinity) - (b.expires_at ?? Infinity));
-      const known = (DATA.reset_credit_sources || []).includes(g.id);
+      const list = (data.reset_credits || []).filter((c) => c.provider === g.id).sort((a, b) => (a.expires_at ?? Infinity) - (b.expires_at ?? Infinity));
+      const known = (data.reset_credit_sources || []).includes(g.id);
       credits = `<div class="credits"><div class="head">Reset credits${known && list.length ? ` · ${list.length}` : ""}</div>` +
         (!known ? `<div class="faint">Account unavailable</div>` : !list.length ? `<div class="faint">None available</div>`
-          : list.map((c) => `<div class="credit"><span>${c.title}</span><span class="when">${c.expires_at ? `Expires ${day(c.expires_at)}` : "No expiry"}</span></div>`).join("")) + `</div>`;
+          : list.map((c) => `<div class="credit"><span>${escapeHtml(c.title)}</span><span class="when">${c.expires_at ? `Expires ${day(c.expires_at)}` : "No expiry"}</span></div>`).join("")) + `</div>`;
     }
     const summary = tightest ? `<div class="tightest">Tightest: ${limitName(tightest.name)} · ${tightest.left.toFixed(0)}% left</div>` : "";
-    return `<div class="limit-row"><div><div class="group-head"><span class="dot" style="background:${color(g.id)}"></span>${g.name}${plan ? `<span class="plan">${plan}</span>` : ""}</div>${summary}${credits}</div>` +
+    return `<div class="limit-row"><div><div class="group-head"><span class="dot" style="background:${color(g.id)}"></span>${g.name}${plan ? `<span class="plan">${escapeHtml(plan)}</span>` : ""}</div>${summary}${credits}</div>` +
       `<div class="windows">${meters}</div></div>`;
   }).join("");
 }
@@ -486,8 +525,22 @@ addEventListener("keydown", (e) => {
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => state.view !== "limits" && render(), 80); });
 
-function updateData(data) {
-  DATA = data;
+let ALL_DATA = null;
+let selectedHost = "all";
+document.getElementById("host-select").addEventListener("change", (event) => {
+  selectedHost = event.target.value;
+  selectHost();
+});
+function selectHost() {
+  const data = ALL_DATA;
+  DATA = selectedHost === "all" ? data : (data.host_views?.[selectedHost] || data);
+  const hosts = data.hosts || [];
+  const relevant = selectedHost === "all" ? hosts : hosts.filter(h => h.id === selectedHost);
+  document.getElementById("host-status").textContent = relevant.map(h => {
+    const stale = h.captured_at && Date.now() - h.captured_at > 900000;
+    const captured = h.captured_at ? new Date(h.captured_at).toLocaleString() : "never collected";
+    return `${h.label}: ${h.status}${stale ? " · stale" : ""} · ${captured}`;
+  }).join(" / ");
   C = Object.fromEntries(DATA.columns.map((c, i) => [c, i]));
   for (const rows of [DATA.daily, DATA.hourly]) {
     for (const row of rows) {
@@ -499,15 +552,26 @@ function updateData(data) {
   generated.textContent = `as of ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`;
   generated.dateTime = date.toISOString();
   generated.title = date.toLocaleString();
-  generated.hidden = false;
+  generated.hidden = !DATA.generated_at;
   const notes = [];
   if (DATA.unpriced_models.length) notes.push(`Unpriced models: ${DATA.unpriced_models.join(", ")}`);
   if (DATA.errors.length) notes.push(`${DATA.errors.length} files could not be read`);
-  notes.push("Claude Code deletes conversations after 30 days, so older Claude usage may be missing");
+  if (selectedHost === "all" && hosts.length) notes.push("Subscription limits are shown separately for each host, never summed");
+  notes.push("History before the first collection may be incomplete. Offline hosts retain their last collected usage.");
   document.getElementById("notes").textContent = notes.join(" · ");
   document.getElementById("loading").hidden = true;
   for (const id of ["views", "ranges", "range-divider"]) document.getElementById(id).hidden = false;
   render();
+}
+
+function updateData(data) {
+  ALL_DATA = data;
+  const select = document.getElementById("host-select");
+  select.replaceChildren(new Option("All hosts", "all"));
+  for (const host of data.hosts || []) select.add(new Option(host.label, host.id));
+  if (!Array.from(select.options).some(o => o.value === selectedHost)) selectedHost = "all";
+  select.value = selectedHost;
+  selectHost();
 }
 
 const initial = JSON.parse(document.getElementById("data").textContent);
