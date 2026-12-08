@@ -72,6 +72,19 @@ class RenderTest(unittest.TestCase):
     def test_title_is_escaped(self):
         self.assertIn("<title>a &lt;b&gt;</title>", render_markdown("# a <b>"))
 
+    def test_mermaid_fences_keep_escaped_source_and_load_renderer_once(self):
+        page = render_markdown('~~~mermaid\nflowchart LR\nA["수집 < 탐색"] --> B\n~~~\n\n'
+                               "```text\nplain\n```\n\n```Mermaid\nsequenceDiagram\n~~~\n```\n")
+        self.assertEqual(page.count('<pre><code class="language-mermaid">'), 2)
+        self.assertIn("수집 &lt; 탐색", page)
+        self.assertEqual(page.count('src="https://cdn.jsdelivr.net/npm/mermaid@'), 1)
+        self.assertIn('securityLevel: "strict"', page)
+
+    def test_literal_mermaid_example_in_a_code_fence_stays_code(self):
+        page = render_markdown("````markdown\n```mermaid\nflowchart LR\nA --> B\n```\n````\n")
+        self.assertNotIn('class="language-mermaid"', page)
+        self.assertNotIn("mermaid.min.js", page)
+
 
 if __name__ == "__main__":
     unittest.main()

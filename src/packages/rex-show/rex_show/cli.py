@@ -116,7 +116,7 @@ def _navigate(key: str, url: str) -> None:
 def _open_pane(block: str, url: str, wait: float = 10.0) -> tuple[str, str | None]:
     created = _json(
         "rex", "split", "-b", block, "--split=right", "--label", "Browser", "--focus=false", "--json",
-        "--", "terminal-browser", "open", "--no-merge", url,
+        "--", "terminal-browser", "open", url,
     )
     pane = (created.get("block_ids") or [created.get("block_id")])[0]
     deadline = time.monotonic() + wait

@@ -3,6 +3,11 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [SemVer](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- Render Mermaid diagrams in Markdown previews and route Mermaid explanations to `show` in Rex.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added

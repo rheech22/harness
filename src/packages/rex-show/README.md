@@ -16,6 +16,10 @@ show --close
 Requires Rex (run inside a Rex pane) and terminal-browser 0.16 or later. `SKILL.md` tells agents
 when and how to use it.
 
+Markdown previews render fenced `mermaid` blocks as diagrams. The browser loads a fixed Mermaid
+build from jsDelivr only for documents with diagrams. The source stays readable if the library
+cannot load or an individual diagram cannot be rendered.
+
 ## Development
 
 ```bash

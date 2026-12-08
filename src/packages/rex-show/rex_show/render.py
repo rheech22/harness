@@ -7,12 +7,39 @@ import re
 from pathlib import Path
 
 import markdown
+from markdown.extensions.fenced_code import FencedBlockPreprocessor
 from pygments.formatters import HtmlFormatter
 
 _EXTENSIONS = ["tables", "fenced_code", "codehilite", "sane_lists"]
 _EXTENSION_CONFIGS = {"codehilite": {"css_class": "hl", "guess_lang": False}}
 
 _TASK = re.compile(r"<li>\[([ xX])\]\s*")
+
+_MERMAID = """
+<script src="https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js"
+  integrity="sha384-z0cuOi4jvuyyFKlaE/uufTDT1IuX+FasUgwIYWcQpTQbzihEruzZs4waB7YMxREO"
+  crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(async () => {
+  const diagrams = document.querySelectorAll("main pre > code.language-mermaid");
+  if (!window.mermaid) return;
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true });
+  for (const [index, code] of diagrams.entries()) {
+    const source = code.parentElement;
+    const figure = document.createElement("figure");
+    figure.className = "mermaid-diagram";
+    source.before(figure);
+    try {
+      const { svg } = await mermaid.render(`rex-show-diagram-${index}`, code.textContent, figure);
+      figure.innerHTML = svg;
+      source.remove();
+    } catch {
+      figure.remove();
+    }
+  }
+})();
+</script>
+"""
 
 _CSS = """
 :root { color-scheme: light; }
@@ -35,6 +62,8 @@ code, pre { font-family: "SF Mono", ui-monospace, Menlo, "D2Coding", monospace; 
 :not(pre) > code { background: #eff2f5; padding: .15em .4em; border-radius: 5px; }
 pre { background: #f6f8fa; border: 1px solid #e5e9ee; border-radius: 8px; padding: 14px 16px; overflow-x: auto; line-height: 1.5; }
 .hl pre { margin: 0; }
+.mermaid-diagram { margin: 0 0 1em; overflow-x: auto; }
+.mermaid-diagram svg { display: block; margin: 0 auto; }
 blockquote { border-left: 4px solid #d1d9e0; color: #59636e; padding: 0 1em; margin-left: 0; }
 table { border-collapse: collapse; display: block; overflow-x: auto; }
 th, td { border: 1px solid #d1d9e0; padding: 6px 12px; text-align: left; vertical-align: top; }
@@ -56,7 +85,18 @@ def title_of(source: str, fallback: str) -> str:
 
 def render_markdown(source: str, fallback_title: str = "Document") -> str:
     """Return a complete HTML document for a Markdown string."""
-    body = markdown.markdown(source, extensions=_EXTENSIONS, extension_configs=_EXTENSION_CONFIGS)
+    has_mermaid = False
+
+    def preserve_mermaid(match: re.Match[str]) -> str:
+        nonlocal has_mermaid
+        if (match["lang"] or "").lower() != "mermaid":
+            return match[0]
+        has_mermaid = True
+        # Keep the language class so the browser can find this fence after Markdown rendering.
+        return f'{match["fence"]}{{.mermaid use_pygments=false}}\n{match["code"]}{match["fence"]}'
+
+    fenced_source = FencedBlockPreprocessor.FENCED_BLOCK_RE.sub(preserve_mermaid, source)
+    body = markdown.markdown(fenced_source, extensions=_EXTENSIONS, extension_configs=_EXTENSION_CONFIGS)
     body = _TASK.sub(
         lambda m: '<li class="task"><input type="checkbox" disabled'
         + (" checked" if m.group(1) != " " else "")
@@ -70,7 +110,7 @@ def render_markdown(source: str, fallback_title: str = "Document") -> str:
         '<html lang="ko"><head><meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{title}</title><style>{_CSS}\n{code_css}</style></head>\n"
-        f"<body><main>\n{body}\n</main></body></html>\n"
+        f"<body><main>\n{body}\n</main>{_MERMAID if has_mermaid else ''}</body></html>\n"
     )
 
 
