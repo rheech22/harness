@@ -1,0 +1,13 @@
+{
+  "name": "rex-gmail",
+  "description": "Use when running inside a Rex pane (REX_BLOCK is set) and the user asks to open, show, or close Gmail beside the conversation (\"지메일 열어 줘\", \"메일함 띄워 줘\", \"지메일 닫아 줘\"). Calls the Rex config's open_gmail action, which toggles Gmail in a terminal-browser pane. Do not use outside Rex, or to read, search, or send mail; use the Gmail connector for that.",
+  "reads": [
+    "docs/common/rex-gmail.md"
+  ],
+  "commands": {
+    "claude": {
+      "name": "gmail",
+      "description": "Open or close Gmail in a terminal-browser pane beside this Rex pane."
+    }
+  }
+}

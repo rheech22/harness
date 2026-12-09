@@ -29,6 +29,8 @@
       "delegate",
       "fork",
       "rex-tabs",
+      "rex-notion",
+      "rex-gmail",
       "rex-diff",
       "rex-tour",
       "ast-grep",
@@ -205,7 +207,9 @@
         "delegate",
         "fork",
         "agent-usage",
-        "rex-tabs"
+        "rex-tabs",
+        "rex-notion",
+        "rex-gmail"
       ],
       "install": "Install Rex from https://www.superlogical.com/rex",
       "check": "rex --help"
