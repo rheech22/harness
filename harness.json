@@ -31,6 +31,7 @@
       "rex-tabs",
       "rex-notion",
       "rex-gmail",
+      "rex-github",
       "rex-diff",
       "rex-tour",
       "ast-grep",
@@ -209,7 +210,8 @@
         "agent-usage",
         "rex-tabs",
         "rex-notion",
-        "rex-gmail"
+        "rex-gmail",
+        "rex-github"
       ],
       "install": "Install Rex from https://www.superlogical.com/rex",
       "check": "rex --help"

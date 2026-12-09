@@ -1,0 +1,13 @@
+{
+  "name": "rex-github",
+  "description": "Use when running inside a Rex pane (REX_BLOCK is set) and the user asks to open, show, or close GitHub beside the conversation (\"깃허브 열어 줘\", \"이 PR 옆에 띄워 줘\", \"깃허브 닫아 줘\"). Calls the Rex config's open_github action, which toggles GitHub in a terminal-browser pane and can open a given GitHub page. Do not use outside Rex, or to read or change issues and pull requests; use the gh CLI for that.",
+  "reads": [
+    "docs/common/rex-github.md"
+  ],
+  "commands": {
+    "claude": {
+      "name": "github",
+      "description": "Open or close GitHub in a terminal-browser pane beside this Rex pane."
+    }
+  }
+}
