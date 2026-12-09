@@ -103,7 +103,7 @@ node <skill-dir>/scripts/delegate.mjs wait /tmp/delegate-abc123 --timeout 30m
 | --- | --- |
 | `status <run>` | 한 위임의 상태, pane, 보고서 위치와 회수 여부를 JSON으로 읽습니다. |
 | `status --parent <부모 block>` | 부모 pane이 시작한 위임을 모두 읽습니다. |
-| `wait <run>` | 보고서를 기다렸다가 회수하고 pane을 retired 세션으로 옮깁니다. |
+| `wait <run>` | 보고서를 기다렸다가 회수하고 pane을 `retire_pane`으로 정리합니다. pane은 닫히고 `retired` 목록에서 다시 열 수 있습니다. |
 | `result <run>` | 완료된 보고서를 회수합니다. pane은 열린 상태로 둡니다. |
 | `focus <run>` | 해당 위임 pane에 포커스를 옮깁니다. |
 | `cancel <run>` | 진행 중인 해당 위임 pane을 명시적으로 닫고 취소를 기록합니다. |

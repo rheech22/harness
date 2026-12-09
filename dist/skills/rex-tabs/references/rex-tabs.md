@@ -15,34 +15,34 @@ related:
 
 사용자가 Rex 탭을 정리(은퇴, retire)하거나 미뤄(재우기, snooze) 달라고 할 때 씁니다. 예를 들어 "이 탭 은퇴시켜 줘", "내일까지 재우자", "두 시간 뒤에 다시 띄워 줘", "아까 은퇴시킨 리뷰 탭 다시 꺼내 줘" 같은 요청입니다. 이 가이드는 현재 세션이 Rex pane 안에서 실행되는 경우(`REX_BLOCK`이 설정됨)에만 적용합니다.
 
-세 가지 동작은 Rex 설정이 제공하는 액션입니다.
+동작은 Rex 설정이 제공하는 액션입니다. 정리와 미루기는 탭을 닫습니다. 닫기 전에 탭의 에이전트마다 대화를 이어 갈 resume 명령을 기록하므로, 다시 열면 같은 대화가 새 탭에서 이어집니다. 에이전트 프로세스와 화면 기록, 에이전트가 아닌 pane은 남지 않습니다.
 
 | 동작 | 액션 | 하는 일 |
 | --- | --- | --- |
-| 정리(retire) | `retire` | 탭의 진행 표시를 지우고, 실행 중인 그대로 `retired` 세션으로 옮깁니다 |
-| pane만 정리 | `retire_pane` | 탭을 공유하는 pane 하나만 떼어 정리합니다 |
-| 미루기(snooze) | `snooze` | 탭을 `snoozed` 세션으로 옮겼다가 정한 시각에 원래 세션으로 되돌립니다 |
-| 되돌리기 | `unretire` | 정리했거나 미룬 탭을 원래 세션으로 바로 되돌립니다 |
+| 정리(retire) | `retire` | 탭의 에이전트를 `retired` 목록에 기록하고 탭을 닫습니다 |
+| pane만 정리 | `retire_pane` | 탭은 두고 pane 하나만 기록하고 닫습니다 |
+| 미루기(snooze) | `snooze` | 깨어날 시각과 함께 `snoozed` 목록에 기록하고 탭을 닫습니다. 시각이 되면 원래 세션에 새 탭으로 다시 열립니다 |
+| 다시 열기 | `unretire` | 두 목록을 돌려주거나, 목록의 항목 하나를 새 탭으로 엽니다 |
 
 액션이 없으면 사용자에게 알리고 멈춥니다. `rex actions`에 이름이 있는지로 확인합니다.
 
 ## 절차
 
-### 대상 탭 고르기
+### 대상 고르기
 
-액션은 대상 pane이 속한 탭 전체에 적용됩니다. 대상은 `-s`와 `-b`에 같은 pane ID로 넘깁니다.
+`retire`와 `snooze`는 대상 pane이 속한 탭 전체에, `retire_pane`은 그 pane 하나에 적용됩니다. 대상은 `-s`와 `-b`에 같은 pane ID로 넘깁니다.
 
-- 지금 대화 중인 탭: `$REX_BLOCK`. 이 탭을 정리하거나 미루면 지금 대화도 함께 옮겨집니다. 대화는 그대로 이어지며, 사용자는 해당 세션에서 탭을 찾아야 합니다.
-- 다른 탭: `rex api call -s "$REX_BLOCK" session.view`의 창과 pane 목록(`label`, 탭 제목)에서 찾습니다. 정리된 탭은 `retired`, 미룬 탭은 `snoozed` 세션에 있으므로 `rex api call -s retired session.view`처럼 그 세션을 봅니다.
+- 지금 대화 중인 탭: `$REX_BLOCK`. 이 탭을 정리하거나 미루면 지금 대화의 프로세스가 끝납니다. 요청은 보류됐다가 이번 턴이 끝난 뒤 처리되므로, 사용자에게 전할 말은 이번 턴의 마지막 응답에 모두 담습니다.
+- 다른 탭: `rex api call -s "$REX_BLOCK" session.view`의 창과 pane 목록(`label`, 탭 제목)에서 찾습니다.
+- 이미 정리했거나 미룬 탭: 열린 탭이 아니므로 `unretire`가 돌려주는 목록에서 찾습니다.
 - 어느 탭인지 둘 이상으로 읽히면 추측하지 않고 사용자에게 묻습니다.
 
-### 실행하기
+### 정리하고 미루기
 
 ```bash
 rex do retire -s "$BLOCK" -b "$BLOCK"
 rex do retire_pane -s "$BLOCK" -b "$BLOCK"
 rex do snooze -s "$BLOCK" -b "$BLOCK" at=2h
-rex do unretire -s "$BLOCK" -b "$BLOCK"
 ```
 
 `snooze`의 `at`은 다음을 받습니다. `at`을 빼면 Rex 앱에 시각 선택 창이 떠서 사람이 골라야 하므로, 에이전트는 항상 넘깁니다.
@@ -54,21 +54,37 @@ rex do unretire -s "$BLOCK" -b "$BLOCK"
 | 시각 | `14:30` | 오늘 그 시각. 이미 지났으면 내일 그 시각 |
 | 이름 | `evening`, `tomorrow`, `next_week` | 오늘 18시, 내일 9시, 다음 주 월요일 아침 |
 
-이미 미룬 탭에 다시 `snooze`를 부르면 깨어날 시각만 바뀝니다.
+대상 탭의 에이전트가 작업 중이거나 답을 기다리는 중이면 바로 닫지 않습니다. 닫으면 진행 중인 턴과 백그라운드 작업이 끝나기 때문입니다. 요청은 보류되고, 그 에이전트의 턴이 끝나면 Rex 설정의 데몬이 몇 초 안에 기록하고 닫습니다.
 
-정리했거나 재운 탭에서 사용자가 대화를 이어 가면, Rex 설정의 데몬이 몇 초 안에 그 탭을 원래 세션으로 되돌리고 snooze 예약을 지웁니다. 그래서 대화를 다시 시작하려고 `unretire`를 먼저 부를 필요는 없습니다. 작업 중에 정리한 탭은 그 작업이 끝나도 정리된 채 남습니다.
+탭에 에이전트가 없거나 에이전트의 대화를 식별할 수 없으면 명령이 오류로 끝나고 탭은 그대로 남습니다. 오류 내용을 사용자에게 그대로 전합니다.
+
+### 다시 열기
+
+```bash
+rex do unretire -s "$REX_BLOCK" -b "$REX_BLOCK"             # 목록
+rex do unretire -s "$REX_BLOCK" -b "$REX_BLOCK" id=<id>     # 항목 하나를 열기
+```
+
+목록의 각 항목은 `id`, `bucket`(`retired` 또는 `snoozed`), `title`, `agent`, `cwd`와, 미룬 항목이면 깨어날 시각 `until`(epoch 초)을 가집니다. 사용자가 말한 탭을 `title`과 `cwd`로 찾아 `id`를 넘깁니다. 항목은 `-s`가 가리키는 세션에 새 탭으로 열리고 목록에서 빠집니다. 사용자가 보고 있는 화면은 옮기지 않습니다.
+
+미룬 탭의 깨어날 시각을 바꾸려면 다시 연 뒤 새 시각으로 `snooze`를 부릅니다.
 
 ## 검증
 
-각 명령은 JSON으로 결과를 돌려줍니다. `snooze`는 `until`에 깨어날 시각을, `retire`와 `unretire`는 옮겨 간 세션 ID를 줍니다. 탭이 실제로 옮겨졌는지는 대상 pane의 세션 이름으로 확인합니다.
+각 명령은 JSON으로 결과를 돌려줍니다.
 
-```bash
-rex api call -s "$BLOCK" session.view | jq -r .label   # retired, snoozed, 또는 원래 세션
-```
+| 결과 | 뜻 |
+| --- | --- |
+| `entries` | 기록하고 닫았습니다. 값은 목록에 들어간 항목의 `id`입니다 |
+| `deferred: true` | 보류했습니다. 에이전트의 턴이 끝나면 닫힙니다 |
+| `until` | `snooze`가 정한 깨어날 시각입니다 |
+| `window_id` | `unretire id=…`가 연 새 탭입니다 |
 
-사용자에게는 어느 탭을 어디로 옮겼는지와, 미룬 경우 깨어날 시각을 알립니다.
+닫혔는지는 `unretire` 목록에 항목이 생겼는지로, 다시 열렸는지는 대상 세션의 `session.view`에 새 탭이 있는지로 확인합니다.
+
+사용자에게는 어느 탭을 정리하거나 미뤘는지, 보류된 경우 턴이 끝난 뒤 닫힌다는 점, 미룬 경우 깨어날 시각을 알립니다.
 
 ## 관련 문서
 
-- [다른 프로바이더 에이전트에 작업 맡기기](https://github.com/rheech22/harness/blob/main/src/docs/common/delegation.md): 위임 pane은 끝나면 `retire_pane`으로 정리됩니다
+- [다른 프로바이더 에이전트에 작업 맡기기](https://github.com/rheech22/harness/blob/main/src/docs/common/delegation.md): 위임 pane은 결과를 회수하면 `retire_pane`으로 정리됩니다
 - [대화를 새 Rex pane으로 fork하기](https://github.com/rheech22/harness/blob/main/src/docs/common/fork.md)
