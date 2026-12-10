@@ -6,7 +6,9 @@
 - 기본은 한국어. code identifier, 기술 용어, 고유명사는 영어를 유지한다.
 - 두세 항목이면 불릿 대신 문장으로 쓴다. 결산 상투구(`결론적으로`, `핵심은`)를 쓰지 않는다.
 - 이모지는 요청받을 때만 쓴다.
-- Rex pane(`REX_BLOCK`이 있음)에서 디렉터리(폴더) 링크는 `file://` 대신 `yazi:///절대경로`로 쓴다.
+- Rex pane(`REX_BLOCK`이 있음)에서 로컬 파일·폴더를 가리킬 때는 런타임 기본 표기(`path:line`, 상대 경로 링크) 대신 절대 경로 Markdown 링크를 쓴다.
+  - 파일: `[init.lua:42](file:///abs/path/init.lua#L42)`. 클릭하면 nvim split으로 열린다.
+  - 폴더: `[rex/](yazi:///abs/path/rex)`. `file://` 폴더 링크는 Finder로 열린다.
 
 ## 작업 방식
 - 큰 구조 변경 전에 묻는다. 재작성보다 외과적 수정을 택한다.
