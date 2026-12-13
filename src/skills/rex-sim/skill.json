@@ -1,0 +1,13 @@
+{
+  "name": "rex-sim",
+  "description": "Use when running inside a Rex pane (REX_BLOCK is set) and the user asks to open, show, switch, or close an iOS simulator or Android emulator pane beside the conversation, or open a URL/deep link on it (\"시뮬레이터 열어 줘\", \"안드로이드 에뮬레이터 옆에 띄워 줘\", \"시뮬레이터 닫아 줘\", \"이 딥링크 시뮬레이터에서 열어 줘\"). Calls the Rex config's rex-sim actions (sim_open, sim_close, sim_device, sim_open_url). Do not use outside Rex, for physical phones, or to tap/type/inspect app UI and WebView DOM; use device-verification for that.",
+  "reads": [
+    "docs/common/rex-sim.md"
+  ],
+  "commands": {
+    "claude": {
+      "name": "sim",
+      "description": "Open, switch, or close an iOS simulator or Android emulator in a Rex split pane beside this pane."
+    }
+  }
+}
