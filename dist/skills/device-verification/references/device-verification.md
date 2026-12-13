@@ -59,7 +59,7 @@ Android:
 | 실물 iPhone·Android | 키보드, safe area, 실제 터치만 받는 코드, 카메라·알림처럼 기기에서만 재현되는 동작 | Android는 `agent-device`, iPhone은 `device.mjs ios` | `device.mjs webview` |
 
 - 시뮬레이터·에뮬레이터 결과를 실기기 결과로 보고하지 않습니다. 실기기가 필요한 확인을 시뮬레이터로만 했으면 [제품 변경 검증](https://github.com/rheech22/harness/blob/main/src/docs/web/product-change-verification.md)의 미확인 범위로 나눠 적습니다.
-- 시뮬레이터와 에뮬레이터 화면은 macOS가 띄우는 자체 창에서 사람이 함께 봅니다. 근거로 남길 화면은 `agent-device screenshot`이나 `record`로 파일을 만듭니다.
+- 시뮬레이터와 에뮬레이터 화면은 macOS가 띄우는 자체 창에서 사람이 함께 봅니다. Rex pane(`REX_BLOCK` 설정)에서 `sim_open` 액션이 등록되어 있으면 `rex-sim` 스킬로 옆 split pane에 live 화면을 함께 띄워 볼 수도 있습니다. 근거로 남길 화면은 `agent-device screenshot`이나 `record`로 파일을 만듭니다.
 - 시뮬레이터는 이름이 아니라 UDID로 고릅니다(`--udid`). 같은 이름의 시뮬레이터가 여럿일 수 있고, 이름이 빈 시뮬레이터가 있으면 `agent-device devices`가 실패합니다. UDID는 `xcrun simctl list devices`로 찾습니다.
 
 ```bash
