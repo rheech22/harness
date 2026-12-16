@@ -1,0 +1,9 @@
+{
+  "name": "rex-tour",
+  "version": "0.1.0",
+  "from": "dist/skills/rex-tour",
+  "strip": [],
+  "sourceHash": "sha256:0f68d651b1411d67",
+  "packageHash": "sha256:0f68d651b1411d67",
+  "exportedAt": "2026-12-16T09:06:28.087Z"
+}
